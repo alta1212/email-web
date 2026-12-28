@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum MxStatus {
+  ACTIVE
+  MISSING
+  OTHER_PROVIDER
+}
+
+enum RouterAction {
+  FORWARD
+  STORE
+  DROP
+}
+
+enum DeliveryStatus {
+  PENDING // router asks for forwarding, not forwarded yet
+  FORWARDED
+  FAILED
+  STORED
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(USER)
+  lastLoginAt  DateTime?
+  createdAt    DateTime    @default(now())
+  domains      Domain[] // domains a USER may read; ADMIN reads everything
+  sessions     Session[]
+  reads        EmailRead[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model CloudflareKey {
+  id             String   @id @default(cuid())
+  name           String
+  tokenEncrypted Bytes
+  tokenLast4     String
+  createdAt      DateTime @default(now())
+  domains        Domain[]
+}
+
+model Domain {
+  id              String         @id @default(cuid())
+  name            String         @unique
+  color           String
+  mxStatus        MxStatus       @default(MISSING)
+  isManaged       Boolean        @default(false)
+  lastSyncedAt    DateTime?
+  cloudflareKeyId String?
+  cloudflareKey   CloudflareKey? @relation(fields: [cloudflareKeyId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  routers         Router[]
+  emails          Email[]
+  users           User[]
+}
+
+model Destination {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  routers    Router[]
+}
+
+model Router {
+  id           String         @id @default(cuid())
+  localPart    String // "*" catches every address without its own router
+  domainId     String
+  domain       Domain         @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  action       RouterAction
+  enabled      Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  destinations Destination[]
+  events       InboundEvent[]
+
+  @@unique([domainId, localPart])
+}
+
+/// One row per webhook delivery. Outlives the email, so retries of a deleted or
+/// dropped email are still recognised, and dropped mail still counts in stats.
+model InboundEvent {
+  id         String   @id // X-Email-Id
+  routerId   String?
+  router     Router?  @relation(fields: [routerId], references: [id], onDelete: SetNull)
+  receivedAt DateTime @default(now())
+  email      Email?
+
+  @@index([routerId, receivedAt])
+}
+
+model Email {
+  id          String         @id @default(cuid())
+  eventId     String         @unique
+  event       InboundEvent   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  domainId    String
+  domain      Domain         @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  recipient   String
+  fromName    String
+  fromAddress String
+  subject     String
+  textBody    String?
+  htmlBody    String?
+  rawHeaders  String
+  raw         Bytes
+  status      DeliveryStatus
+  receivedAt  DateTime       @default(now())
+  deletedAt   DateTime?
+  attachments Attachment[]
+  reads       EmailRead[]
+
+  @@index([domainId, receivedAt(sort: Desc)])
+}
+
+/// Attachment content stays inside Email.raw; `position` locates it there.
+model Attachment {
+  id       String @id @default(cuid())
+  emailId  String
+  email    Email  @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  position Int
+  filename String
+  mimeType String
+  size     Int
+
+  @@unique([emailId, position])
+}
+
+/// Read state is per user, because several users can share a domain.
+model EmailRead {
+  userId  String
+  emailId String
+  readAt  DateTime @default(now())
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email   Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@id([userId, emailId])
+}

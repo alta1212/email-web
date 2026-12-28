@@ -1,0 +1,5 @@
+# Chỉ dùng ở máy local (npm run db:up): mở cổng Postgres cho `npm run dev`.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

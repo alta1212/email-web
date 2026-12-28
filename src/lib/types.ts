@@ -1,0 +1,99 @@
+import type {
+  DeliveryStatus,
+  MxStatus,
+  Role,
+  RouterAction,
+} from "@/generated/prisma/enums";
+
+export type ActionResult = { ok: true } | { ok: false; error: string };
+export type PasswordResult =
+  | { ok: true; password: string }
+  | { ok: false; error: string };
+
+export type DomainOption = {
+  id: string;
+  name: string;
+  color: string;
+  routerCount: number;
+};
+
+export type EmailListItem = {
+  id: string;
+  fromName: string;
+  fromAddress: string;
+  subject: string;
+  recipient: string;
+  domainId: string;
+  color: string;
+  time: string;
+  daysAgo: number;
+  status: DeliveryStatus;
+  unread: boolean;
+};
+
+export type EmailDetail = {
+  id: string;
+  fromName: string;
+  fromAddress: string;
+  subject: string;
+  receivedAt: string;
+  textBody: string | null;
+  htmlBody: string | null;
+  rawHeaders: string;
+  attachments: { id: string; filename: string; size: number }[];
+};
+
+export type RouterRow = {
+  id: string;
+  localPart: string;
+  domainId: string;
+  domainName: string;
+  color: string;
+  action: RouterAction;
+  enabled: boolean;
+  destinations: DestinationRow[];
+  weeklyCount: number;
+};
+
+export type DestinationRow = { id: string; email: string; verified: boolean };
+
+export type RouterInput = {
+  localPart: string;
+  domainId: string;
+  action: RouterAction;
+  destinationIds: string[];
+};
+
+export type DomainRow = {
+  id: string;
+  name: string;
+  color: string;
+  keyName: string | null;
+  mxStatus: MxStatus;
+  routerCount: number;
+  userCount: number;
+  isManaged: boolean;
+};
+
+export type CloudflareKeyRow = {
+  id: string;
+  name: string;
+  last4: string;
+  domainCount: number;
+};
+
+export type UserRow = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  domainIds: string[];
+  lastLogin: string;
+};
+
+export type UserInput = {
+  name: string;
+  email: string;
+  role: Role;
+  domainIds: string[];
+};

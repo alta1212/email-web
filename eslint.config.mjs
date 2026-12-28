@@ -12,7 +12,18 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "src/generated/**",
   ]),
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "no-restricted-syntax": [
+        "error",
+        { selector: "TSUnknownKeyword", message: "Khai báo kiểu cụ thể thay cho unknown." },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
