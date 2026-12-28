@@ -74,6 +74,10 @@ model Domain {
   cloudflareAccountId String?
   cloudflareKeyId     String?
   cloudflareKey       CloudflareKey? @relation(fields: [cloudflareKeyId], references: [id], onDelete: SetNull)
+  /// Set for subdomains, which share the Cloudflare zone of their parent.
+  parentId            String?
+  parent              Domain?        @relation("Subdomains", fields: [parentId], references: [id], onDelete: SetNull)
+  subdomains          Domain[]       @relation("Subdomains")
   createdAt           DateTime       @default(now())
   routers             Router[]
   emails              Email[]

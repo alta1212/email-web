@@ -8,6 +8,7 @@ import {
   createAddress,
   deleteAddress,
   enableEmailRouting,
+  isApex,
   listAddresses,
   listWorkerRoutes,
   listZones,
@@ -49,6 +50,7 @@ export async function findZone(domainId: string): Promise<Zone | null> {
     where: { id: domainId },
     select: {
       name: true,
+      parent: { select: { name: true } },
       cloudflareZoneId: true,
       cloudflareKey: { select: { tokenEncrypted: true } },
     },
@@ -56,6 +58,7 @@ export async function findZone(domainId: string): Promise<Zone | null> {
   if (!domain?.cloudflareZoneId || !domain.cloudflareKey) return null;
   return {
     name: domain.name,
+    apex: domain.parent?.name ?? domain.name,
     zoneId: domain.cloudflareZoneId,
     token: readToken(domain.cloudflareKey.tokenEncrypted),
   };
@@ -122,12 +125,27 @@ export async function saveCloudflareKey(
 
 // ---------- sync ----------
 
-async function syncZone(
+type RemoteZone = Awaited<ReturnType<typeof listZones>>[number];
+
+async function syncZone(keyId: string, token: string, remote: RemoteZone) {
+  const parentId = await syncDomain(keyId, token, remote, remote.name);
+  const subdomains = await db.domain.findMany({
+    where: { parentId },
+    select: { name: true },
+  });
+  for (const { name } of subdomains) {
+    await syncDomain(keyId, token, remote, name);
+  }
+}
+
+/** Updates the apex or one of its subdomains and returns its id. */
+async function syncDomain(
   keyId: string,
   token: string,
-  remote: Awaited<ReturnType<typeof listZones>>[number],
+  remote: RemoteZone,
+  name: string,
 ) {
-  const zone: Zone = { token, zoneId: remote.id, name: remote.name };
+  const zone: Zone = { token, zoneId: remote.id, name, apex: remote.name };
   const [mxStatus, routes] = await Promise.all([
     readMxStatus(zone),
     listWorkerRoutes(zone),
@@ -140,8 +158,8 @@ async function syncZone(
     mxStatus,
   };
   const domain = await db.domain.upsert({
-    where: { name: remote.name },
-    create: { ...synced, name: remote.name, color: domainColor(remote.name) },
+    where: { name },
+    create: { ...synced, name, color: domainColor(name) },
     update: synced,
     select: { id: true },
   });
@@ -154,6 +172,7 @@ async function syncZone(
     })),
     skipDuplicates: true,
   });
+  return domain.id;
 }
 
 async function syncKey(keyId: string, token: string) {
@@ -165,10 +184,11 @@ async function syncKey(keyId: string, token: string) {
         .map((zone) => syncZone(keyId, token, zone)),
     );
   }
+  const gone = { notIn: zones.map(({ name }) => name) };
   await db.domain.updateMany({
     where: {
       cloudflareKeyId: keyId,
-      name: { notIn: zones.map(({ name }) => name) },
+      OR: [{ parentId: null, name: gone }, { parent: { name: gone } }],
     },
     data: { cloudflareKeyId: null },
   });
@@ -193,6 +213,53 @@ export async function enableDomainMx(domainId: string): Promise<ActionResult> {
   await db.domain.update({
     where: { id: domainId },
     data: { mxStatus: await readMxStatus(zone), isManaged: true },
+  });
+  return { ok: true };
+}
+
+/** Starts receiving mail on a subdomain of a connected domain. */
+export async function addSubdomain(
+  parentId: string,
+  label: string,
+): Promise<ActionResult> {
+  const zone = await findZone(parentId);
+  if (!zone || !isApex(zone)) {
+    return { ok: false, error: "Domain này chưa gắn key Cloudflare." };
+  }
+  const suffix = `.${zone.apex}`;
+  // Pasting the full name works as well.
+  const name = label.endsWith(suffix) ? label : label + suffix;
+  if (name.length > 253) return { ok: false, error: "Tên subdomain quá dài." };
+
+  const existing = await db.domain.findUnique({
+    where: { name },
+    select: { cloudflareKeyId: true },
+  });
+  if (existing?.cloudflareKeyId) {
+    return { ok: false, error: `${name} đã có trong danh sách.` };
+  }
+  await enableEmailRouting({ ...zone, name });
+
+  const parent = await db.domain.findUniqueOrThrow({
+    where: { id: parentId },
+    select: {
+      cloudflareZoneId: true,
+      cloudflareAccountId: true,
+      cloudflareKeyId: true,
+    },
+  });
+  // Cloudflare has accepted the records; the next sync checks them in DNS.
+  const data = {
+    ...parent,
+    parentId,
+    mxStatus: "ACTIVE" as const,
+    isManaged: true,
+    lastSyncedAt: new Date(),
+  };
+  await db.domain.upsert({
+    where: { name },
+    create: { ...data, name, color: domainColor(name) },
+    update: data,
   });
   return { ok: true };
 }

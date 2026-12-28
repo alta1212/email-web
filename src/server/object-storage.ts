@@ -16,6 +16,7 @@ function config() {
   } = process.env;
   if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null;
   return {
+    bucket,
     // The origin alone, because the dashboard also shows a URL with the bucket.
     baseUrl: `${new URL(endpoint).origin}/${bucket}`,
     client: new AwsClient({
@@ -28,7 +29,8 @@ function config() {
   };
 }
 
-export const isStorageEnabled = () => config() !== null;
+/** The bucket in use, or null when R2 is not configured. */
+export const storageBucket = () => config()?.bucket ?? null;
 
 async function request(key: string, init: RequestInit) {
   const storage = config();

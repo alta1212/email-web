@@ -1,7 +1,8 @@
 import "server-only";
+import type { StorageOverview } from "@/lib/types";
 import { db } from "../db";
 import { embedInlineImages, extractAttachments } from "../mime";
-import { isStorageEnabled, putObject, StorageError } from "../object-storage";
+import { putObject, storageBucket, StorageError } from "../object-storage";
 
 /** Larger inline images are dropped from the text but stay as attachments. */
 const MAX_INLINE_IMAGE = 500 * 1024;
@@ -10,14 +11,24 @@ const globalForOffload = globalThis as typeof globalThis & {
   offloadRunning?: boolean;
 };
 
-/** Bytes MailPost keeps on R2, or null when R2 is not configured. */
-export async function getStorageUsage() {
-  if (!isStorageEnabled()) return null;
-  const { _sum } = await db.attachment.aggregate({
-    where: { storageKey: { not: null } },
-    _sum: { size: true },
-  });
-  return _sum.size ?? 0;
+/** What MailPost keeps on R2, or null when R2 is not configured. */
+export async function getStorageOverview(): Promise<StorageOverview | null> {
+  const bucket = storageBucket();
+  if (!bucket) return null;
+  const [stored, waitingCount] = await Promise.all([
+    db.attachment.aggregate({
+      where: { storageKey: { not: null } },
+      _sum: { size: true },
+      _count: true,
+    }),
+    db.attachment.count({ where: { storageKey: null } }),
+  ]);
+  return {
+    bucket,
+    used: stored._sum.size ?? 0,
+    fileCount: stored._count,
+    waitingCount,
+  };
 }
 
 async function offloadEmail(id: string) {
@@ -61,7 +72,7 @@ async function offloadEmail(id: string) {
 
 /** Moves attachments still in the database to R2. Safe to call often. */
 export async function offloadAttachments() {
-  if (!isStorageEnabled() || globalForOffload.offloadRunning) return;
+  if (!storageBucket() || globalForOffload.offloadRunning) return;
   globalForOffload.offloadRunning = true;
   try {
     const emails = await db.email.findMany({

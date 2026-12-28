@@ -13,6 +13,7 @@ import {
 import { DomainTable } from "./domain-table";
 import { KeyForm } from "./key-form";
 import { KeyList } from "./key-list";
+import { SubdomainForm } from "./subdomain-form";
 
 type DomainsViewProps = {
   domains: DomainRow[];
@@ -54,6 +55,14 @@ export function DomainsView({ domains, keys, syncedAt }: DomainsViewProps) {
         }
         onEnableMx={({ id }) => run(() => enableDomainMxAction(id))}
       />
+      {keys.length > 0 && (
+        <SubdomainForm
+          parents={domains.filter(
+            ({ parentId, keyName, mxStatus }) =>
+              !parentId && keyName && mxStatus === "ACTIVE",
+          )}
+        />
+      )}
       <KeyList
         keys={keys}
         pending={pending}

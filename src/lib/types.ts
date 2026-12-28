@@ -55,6 +55,7 @@ export type EmailDetail = {
   id: string;
   fromName: string;
   fromAddress: string;
+  recipient: string;
   subject: string;
   receivedAt: string;
   textBody: string | null;
@@ -84,8 +85,17 @@ export type RouterInput = {
   destinationIds: string[];
 };
 
+export type StorageOverview = {
+  bucket: string;
+  used: number;
+  fileCount: number;
+  waitingCount: number;
+};
+
 export type DomainRow = {
   id: string;
+  /** Set for subdomains only. */
+  parentId: string | null;
   name: string;
   color: string;
   keyName: string | null;

@@ -68,6 +68,7 @@ export async function getEmail(
       id: true,
       fromName: true,
       fromAddress: true,
+      recipient: true,
       subject: true,
       receivedAt: true,
       textBody: true,

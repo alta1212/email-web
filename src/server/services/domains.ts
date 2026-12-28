@@ -31,6 +31,7 @@ export async function listDomains(): Promise<DomainRow[]> {
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
+      parentId: true,
       name: true,
       color: true,
       mxStatus: true,

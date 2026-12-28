@@ -27,4 +27,10 @@ export const NAV_ITEMS: NavItem[] = [
     icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 010 6.2M18 14.5c2 .8 3 2.8 3 5.5",
     adminOnly: true,
   },
+  {
+    href: "/storage",
+    label: "Lưu trữ R2",
+    icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+    adminOnly: true,
+  },
 ];

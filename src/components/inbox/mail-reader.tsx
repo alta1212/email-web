@@ -62,6 +62,9 @@ export function MailReader({
           <span className="font-semibold text-ink">{email.fromName}</span>{" "}
           {email.fromAddress}, {email.receivedAt}
         </p>
+        <p className="text-sm leading-relaxed wrap-anywhere text-muted">
+          Tới <span className="font-semibold text-ink">{email.recipient}</span>
+        </p>
       </div>
       <div className="flex gap-5 border-b border-line">
         {tabs.map(({ id, label }) => (

@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ActionResult, TokenCheckResult } from "@/lib/types";
 import { checkToken } from "../cloudflare/email-routing";
 import {
+  addSubdomain,
   enableDomainMx,
   reportCloudflareErrors,
   saveCloudflareKey,
@@ -19,6 +20,12 @@ const tokenSchema = z
   .string()
   .trim()
   .regex(/^[\w-]{20,200}$/);
+const subdomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253)
+  .regex(/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/);
 const INVALID_TOKEN = "Token không đúng định dạng. Hãy dán lại toàn bộ token.";
 
 export async function setDomainManagedAction(
@@ -78,6 +85,26 @@ export async function enableDomainMxAction(id: string): Promise<ActionResult> {
   await requireAdmin();
   const domainId = idSchema.parse(id);
   const result = await reportCloudflareErrors(() => enableDomainMx(domainId));
+  refresh();
+  return result;
+}
+
+export async function addSubdomainAction(
+  parentId: string,
+  name: string,
+): Promise<ActionResult> {
+  await requireAdmin();
+  const id = idSchema.parse(parentId);
+  const parsed = subdomainSchema.safeParse(name);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Tên chỉ gồm chữ không dấu, số và dấu gạch ngang, ví dụ: mail.",
+    };
+  }
+  const result = await reportCloudflareErrors(() =>
+    addSubdomain(id, parsed.data),
+  );
   refresh();
   return result;
 }
