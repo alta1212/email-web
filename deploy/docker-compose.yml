@@ -56,7 +56,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      - traefik.http.routers.tram-thu.rule=Host(`api-email.nuoitanh.com`)
+      - traefik.http.routers.tram-thu.rule=Host(`mail.nuoitanh.com`)
       - traefik.http.routers.tram-thu.entrypoints=web
       - traefik.http.routers.tram-thu.service=tram-thu
       - traefik.http.services.tram-thu.loadbalancer.server.port=3000
