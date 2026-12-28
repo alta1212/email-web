@@ -37,3 +37,17 @@ Kiểm tra code bằng `npm run typecheck` và `npm run lint`.
 
 `POST /api/v1/hook-mail` nhận email MIME thô kèm các header `X-Email-Timestamp`, `X-Email-Id`,
 `X-Email-From`, `X-Email-To` và `X-Email-Signature`.
+
+## Deploy lên VPS
+
+Push lên `main` là tự deploy (`.github/workflows/deploy-vps.yml`): kiểm tra code, build image đẩy lên GHCR,
+SSH vào VPS, chạy migration rồi thay app. Migration lỗi thì bản cũ vẫn chạy.
+
+Chuẩn bị một lần:
+
+1. VPS cài Docker và Docker Compose, user SSH chạy được `docker` không cần `sudo`.
+2. Tạo `~/apps/mail-post/.env` trên VPS theo mẫu `deploy/.env.example`.
+3. Trên GitHub, vào Settings > Secrets and variables > Actions, thêm `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`.
+4. VPS Intel/AMD thì đổi `PLATFORM` trong workflow thành `linux/amd64`.
+5. VPS có sẵn Traefik dùng network `proxy` và entrypoint `web`. Trỏ DNS của `api-email.nuoitanh.com` về VPS;
+   bên ngoài phải là HTTPS (ví dụ qua Cloudflare), nếu không sẽ không đăng nhập được.

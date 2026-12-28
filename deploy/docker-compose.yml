@@ -1,0 +1,70 @@
+# Workflow .github/workflows/deploy-vps.yml điền tên image rồi copy file này lên VPS (~/apps/tram-thu).
+# Biến môi trường nằm trong ~/apps/tram-thu/.env (tạo tay, không commit).
+name: tram-thu
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tramthu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: tramthu
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tramthu", "-d", "tramthu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Không chạy cùng `docker compose up`; deploy.sh gọi riêng trước khi thay app.
+  migrate:
+    image: ${IMAGE}:migrate-${IMAGE_TAG}
+    profiles: [tools]
+    environment:
+      DATABASE_URL: &database-url postgresql://tramthu:${POSTGRES_PASSWORD}@db:5432/tramthu
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Thiếu ADMIN_EMAIL trong .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Thiếu ADMIN_PASSWORD trong .env}
+
+  app:
+    image: ${IMAGE}:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      DATABASE_URL: *database-url
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Thiếu WEBHOOK_SECRET trong .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    # Không map port: bên ngoài chỉ vào được qua Traefik
+    networks: [default, proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.tram-thu.rule=Host(`api-email.nuoitanh.com`)
+      - traefik.http.routers.tram-thu.entrypoints=web
+      - traefik.http.routers.tram-thu.service=tram-thu
+      - traefik.http.services.tram-thu.loadbalancer.server.port=3000
+    logging: *logging
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  db-data:

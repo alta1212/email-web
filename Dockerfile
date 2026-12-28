@@ -1,23 +1,28 @@
-FROM node:24-bookworm-slim AS base
+# syntax=docker/dockerfile:1
+
+# Kết quả build là JS nên chạy trên kiến trúc của máy build (nhanh, không qua QEMU)
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-
-FROM base AS deps
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma/schema.prisma ./prisma/
 RUN npm ci
-
-FROM deps AS source
 COPY . .
+RUN npm run build
 
 # Applies migrations and creates the first admin, then exits.
-FROM source AS migrator
+# Prisma's schema engine is a native binary, so this runs on the target platform.
+FROM node:24-bookworm-slim AS migrator
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
+COPY prisma/schema.prisma ./prisma/
+RUN npm ci && npm cache clean --force
+COPY prisma ./prisma
+COPY src/server/mime.ts src/server/password.ts ./src/server/
+USER node
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
-
-FROM source AS builder
-RUN npm run build
 
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app
