@@ -15,6 +15,7 @@ const composeSchema = z
     senderId: z.string().min(1).max(64),
     to: z.array(address).min(1),
     cc: z.array(address),
+    bcc: z.array(address),
     subject: z
       .string()
       .trim()
@@ -25,7 +26,9 @@ const composeSchema = z
     html: z.string().min(1).max(1_000_000),
     replyToId: z.string().min(1).max(64).nullable(),
   })
-  .refine(({ to, cc }) => to.length + cc.length <= MAX_RECIPIENTS);
+  .refine(
+    ({ to, cc, bcc }) => to.length + cc.length + bcc.length <= MAX_RECIPIENTS,
+  );
 
 const answer = (result: ActionResult, status = 200) =>
   Response.json(result, { status });

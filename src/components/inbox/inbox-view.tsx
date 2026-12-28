@@ -19,7 +19,6 @@ type InboxViewProps = {
   domains: DomainOption[];
   initialEmail: EmailDetail | null;
   isAdmin: boolean;
-  canSend: boolean;
 };
 
 export function InboxView({
@@ -27,7 +26,6 @@ export function InboxView({
   domains,
   initialEmail,
   isAdmin,
-  canSend,
 }: InboxViewProps) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [selectedId, setSelectedId] = useState(initialEmail?.id ?? null);
@@ -140,7 +138,6 @@ export function InboxView({
             key={current.id}
             email={current}
             isAdmin={isAdmin}
-            canSend={canSend}
             pending={pending}
             onMarkUnread={() => run(() => markUnreadAction(current.id))}
             onDelete={() => remove(current.id)}

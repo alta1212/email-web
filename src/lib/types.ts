@@ -166,6 +166,7 @@ export type ComposeInput = {
   senderId: string;
   to: string[];
   cc: string[];
+  bcc: string[];
   subject: string;
   text: string;
   html: string;
@@ -182,15 +183,22 @@ export type ComposeDraft = {
 
 export type SentRow = {
   id: string;
-  from: string;
+  /** The person who sent it. */
   sentBy: string;
+  fromAddress: string;
   to: string;
-  cc: string;
   subject: string;
-  text: string;
-  html: string | null;
-  attachments: string[];
+  fileCount: number;
   time: string;
   /** False when it is unknown whether the email went out. */
   confirmed: boolean;
+};
+
+export type SentDetail = Omit<SentRow, "fileCount" | "fromAddress"> & {
+  from: string;
+  cc: string;
+  bcc: string;
+  text: string;
+  html: string | null;
+  attachments: string[];
 };

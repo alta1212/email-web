@@ -17,13 +17,6 @@ export const NAV_ITEMS: NavItem[] = [
     adminOnly: false,
   },
   {
-    href: "/compose",
-    label: "Soạn thư",
-    icon: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
-    adminOnly: false,
-    senderOnly: true,
-  },
-  {
     href: "/sent",
     label: "Đã gửi",
     icon: "M21 3L10 14M21 3l-7 18-4-7-7-4z",

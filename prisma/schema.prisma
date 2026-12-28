@@ -73,6 +73,7 @@ model SentEmail {
   fromAddress String
   to          String[]
   cc          String[]
+  bcc         String[]
   subject     String
   textBody    String
   /// Empty for mail sent before formatting was supported.

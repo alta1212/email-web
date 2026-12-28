@@ -1,10 +1,12 @@
 import "server-only";
 import PostalMime from "postal-mime";
+import type { Prisma } from "@/generated/prisma/client";
 import { fullTime } from "@/lib/format";
 import type {
   ActionResult,
   ComposeDraft,
   ComposeInput,
+  SentDetail,
   SentRow,
 } from "@/lib/types";
 import { db } from "../db";
@@ -82,7 +84,7 @@ export async function sendFromUser(
   input: ComposeInput,
   attachments: OutgoingEmail["attachments"],
 ): Promise<ActionResult> {
-  const { senderId, to, cc, subject, text, replyToId } = input;
+  const { senderId, to, cc, bcc, subject, text, replyToId } = input;
   const html = toEmailHtml(input.html);
   const sender = await db.sender.findFirst({
     where: { ...usableSenders(user), id: senderId },
@@ -102,6 +104,7 @@ export async function sendFromUser(
       fromAddress: sender.address,
       to,
       cc,
+      bcc,
       subject,
       textBody: text,
       htmlBody: html,
@@ -113,7 +116,7 @@ export async function sendFromUser(
   try {
     const resendId = await sendEmail(
       key,
-      { from, to, cc, subject, text, html, attachments, headers },
+      { from, to, cc, bcc, subject, text, html, attachments, headers },
       id,
     );
     await db.sentEmail.update({ where: { id }, data: { resendId } });
@@ -127,24 +130,60 @@ export async function sendFromUser(
 }
 
 /** Admins see everything that was sent, others only their own. */
+const readableSent = (user: CurrentUser): Prisma.SentEmailWhereInput =>
+  user.role === "ADMIN" ? {} : { userId: user.id };
+
+const DELETED_USER = "User đã xóa";
+
 export async function listSentEmails(user: CurrentUser): Promise<SentRow[]> {
   const emails = await db.sentEmail.findMany({
-    where: user.role === "ADMIN" ? {} : { userId: user.id },
+    where: readableSent(user),
     orderBy: { createdAt: "desc" },
     take: LIST_LIMIT,
-    include: { user: { select: { name: true } } },
+    select: {
+      id: true,
+      fromAddress: true,
+      to: true,
+      subject: true,
+      attachments: true,
+      resendId: true,
+      createdAt: true,
+      user: { select: { name: true } },
+    },
   });
   return emails.map((email) => ({
     id: email.id,
+    sentBy: email.user?.name ?? DELETED_USER,
+    fromAddress: email.fromAddress,
+    to: email.to.join(", "),
+    subject: email.subject,
+    fileCount: email.attachments.length,
+    time: fullTime(email.createdAt),
+    confirmed: email.resendId !== null,
+  }));
+}
+
+export async function getSentEmail(
+  user: CurrentUser,
+  id: string,
+): Promise<SentDetail | null> {
+  const email = await db.sentEmail.findFirst({
+    where: { ...readableSent(user), id },
+    include: { user: { select: { name: true } } },
+  });
+  if (!email) return null;
+  return {
+    id: email.id,
+    sentBy: email.user?.name ?? DELETED_USER,
     from: `${email.fromName} <${email.fromAddress}>`,
-    sentBy: email.user?.name ?? "user đã xóa",
     to: email.to.join(", "),
     cc: email.cc.join(", "),
+    bcc: email.bcc.join(", "),
     subject: email.subject,
     text: email.textBody,
     html: email.htmlBody,
     attachments: email.attachments,
     time: fullTime(email.createdAt),
     confirmed: email.resendId !== null,
-  }));
+  };
 }

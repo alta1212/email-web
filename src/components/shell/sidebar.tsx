@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useCompose } from "@/components/compose/compose-provider";
+import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { logoutAction } from "@/server/actions/auth";
 import { NAV_ITEMS } from "./nav-items";
 
-type SidebarProps = { name: string; isAdmin: boolean; canSend: boolean };
+type SidebarProps = { name: string; isAdmin: boolean };
 
-export function Sidebar({ name, isAdmin, canSend }: SidebarProps) {
+export function Sidebar({ name, isAdmin }: SidebarProps) {
+  const { canSend, open: compose } = useCompose();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const items = NAV_ITEMS.filter(
@@ -35,9 +38,20 @@ export function Sidebar({ name, isAdmin, canSend }: SidebarProps) {
         id="main-menu"
         className={`flex-col gap-4 desk:flex ${open ? "flex" : "hidden"}`}
       >
+        {canSend && (
+          <Button
+            onClick={() => {
+              setOpen(false);
+              compose();
+            }}
+          >
+            Soạn thư
+          </Button>
+        )}
         <nav aria-label="Menu chính" className="flex flex-col gap-1">
           {items.map((item) => {
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

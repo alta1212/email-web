@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Button, buttonClass } from "@/components/ui/button";
+import { useCompose } from "@/components/compose/compose-provider";
+import { Button } from "@/components/ui/button";
 import type { EmailDetail } from "@/lib/types";
 import { EmailBody } from "./email-body";
 
 type MailReaderProps = {
   email: EmailDetail;
   isAdmin: boolean;
-  canSend: boolean;
   pending: boolean;
   onMarkUnread: () => void;
   onDelete: () => void;
@@ -26,11 +25,11 @@ const TABS: { id: Tab; label: string }[] = [
 export function MailReader({
   email,
   isAdmin,
-  canSend,
   pending,
   onMarkUnread,
   onDelete,
 }: MailReaderProps) {
+  const { canSend, reply } = useCompose();
   const [tab, setTab] = useState<Tab>("body");
   // The plain text version only matters next to an HTML one.
   const hasBoth = Boolean(email.htmlBody && email.textBody);
@@ -39,14 +38,7 @@ export function MailReader({
   return (
     <div className="flex max-w-[760px] flex-col gap-5.5">
       <div className="flex flex-wrap gap-2">
-        {canSend && (
-          <Link
-            href={`/compose?reply=${email.id}`}
-            className={`flex items-center ${buttonClass()}`}
-          >
-            Trả lời
-          </Link>
-        )}
+        {canSend && <Button onClick={() => reply(email.id)}>Trả lời</Button>}
         {isAdmin && (
           <Button disabled title="Email Worker hiện chưa hỗ trợ chuyển tiếp">
             Chuyển tiếp lại
@@ -56,11 +48,7 @@ export function MailReader({
           Đánh dấu chưa đọc
         </Button>
         {isAdmin && (
-          <Button
-            variant="neutralDanger"
-            disabled={pending}
-            onClick={onDelete}
-          >
+          <Button variant="neutralDanger" disabled={pending} onClick={onDelete}>
             Xóa
           </Button>
         )}
