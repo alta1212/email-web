@@ -33,4 +33,10 @@ export const NAV_ITEMS: NavItem[] = [
     icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
     adminOnly: true,
   },
+  {
+    href: "/settings",
+    label: "Cài đặt",
+    icon: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 100-4 2 2 0 000 4M9 19a2 2 0 100-4 2 2 0 000 4",
+    adminOnly: false,
+  },
 ];

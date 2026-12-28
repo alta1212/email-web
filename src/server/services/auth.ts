@@ -1,4 +1,5 @@
 import "server-only";
+import type { ActionResult } from "@/lib/types";
 import { db } from "../db";
 import { hashPassword, verifyPassword } from "../password";
 
@@ -20,4 +21,26 @@ export async function authenticate(email: string, password: string) {
     data: { lastLoginAt: new Date() },
   });
   return user.id;
+}
+
+export async function changePassword(
+  userId: string,
+  current: string,
+  next: string,
+): Promise<ActionResult> {
+  const { passwordHash } = await db.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { passwordHash: true },
+  });
+  if (!(await verifyPassword(current, passwordHash))) {
+    return { ok: false, error: "Mật khẩu hiện tại không đúng." };
+  }
+  if (current === next) {
+    return { ok: false, error: "Mật khẩu mới phải khác mật khẩu hiện tại." };
+  }
+  await db.user.update({
+    where: { id: userId },
+    data: { passwordHash: await hashPassword(next) },
+  });
+  return { ok: true };
 }

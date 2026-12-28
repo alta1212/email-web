@@ -36,6 +36,14 @@ export async function endSession() {
   store.delete(COOKIE);
 }
 
+/** Signs the user out everywhere except in the current browser. */
+export async function endOtherSessions(userId: string) {
+  const token = (await cookies()).get(COOKIE)?.value ?? "";
+  await db.session.deleteMany({
+    where: { userId, tokenHash: { not: hashToken(token) } },
+  });
+}
+
 export const getCurrentUser = cache(async () => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
