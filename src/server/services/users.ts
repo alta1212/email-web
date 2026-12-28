@@ -26,11 +26,13 @@ export async function listUsers(currentUserId: string): Promise<UserRow[]> {
       role: true,
       lastLoginAt: true,
       domains: { select: { id: true } },
+      senders: { select: { id: true } },
     },
   });
-  return users.map(({ lastLoginAt, domains, ...user }) => ({
+  return users.map(({ lastLoginAt, domains, senders, ...user }) => ({
     ...user,
     domainIds: domains.map((domain) => domain.id),
+    senderIds: senders.map((sender) => sender.id),
     lastLogin:
       user.id === currentUserId
         ? "Đang dùng"
@@ -40,21 +42,28 @@ export async function listUsers(currentUserId: string): Promise<UserRow[]> {
   }));
 }
 
-function toData({ name, email, role, domainIds }: UserInput) {
-  const domains = role === "ADMIN" ? [] : domainIds.map((id) => ({ id }));
-  return { fields: { name, email, role }, domains };
+function toData({ name, email, role, domainIds, senderIds }: UserInput) {
+  // Admins are not limited, so there is nothing to grant them.
+  const grant = (ids: string[]) =>
+    role === "ADMIN" ? [] : ids.map((id) => ({ id }));
+  return {
+    fields: { name, email, role },
+    domains: grant(domainIds),
+    senders: grant(senderIds),
+  };
 }
 
 /** Creates the user with a generated password, which is only returned here. */
 export async function createUser(input: UserInput): Promise<PasswordResult> {
   const password = generatePassword();
-  const { fields, domains } = toData(input);
+  const { fields, domains, senders } = toData(input);
   try {
     await db.user.create({
       data: {
         ...fields,
         passwordHash: await hashPassword(password),
         domains: { connect: domains },
+        senders: { connect: senders },
       },
     });
   } catch (error) {
@@ -78,11 +87,15 @@ export async function updateUser(
       return { ok: false, error: "Cần giữ lại ít nhất một admin." };
     }
   }
-  const { fields, domains } = toData(input);
+  const { fields, domains, senders } = toData(input);
   try {
     await db.user.update({
       where: { id },
-      data: { ...fields, domains: { set: domains } },
+      data: {
+        ...fields,
+        domains: { set: domains },
+        senders: { set: senders },
+      },
     });
   } catch (error) {
     if (error instanceof Error && isUniqueError(error)) {

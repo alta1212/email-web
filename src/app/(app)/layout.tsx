@@ -1,13 +1,19 @@
 import { type ReactNode, Suspense } from "react";
 import { Sidebar } from "@/components/shell/sidebar";
 import { PageSkeleton } from "@/components/ui/page";
+import { canSend } from "@/server/services/senders";
 import { requireUser } from "@/server/session";
 
 async function AppShell({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  const sender = await canSend(user);
   return (
     <div className="min-h-dvh desk:flex desk:h-dvh">
-      <Sidebar name={user.name} isAdmin={user.role === "ADMIN"} />
+      <Sidebar
+        name={user.name}
+        isAdmin={user.role === "ADMIN"}
+        canSend={sender}
+      />
       <main className="min-w-0 desk:flex-1 desk:overflow-y-auto">{children}</main>
     </div>
   );

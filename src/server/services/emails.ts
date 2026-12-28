@@ -16,7 +16,7 @@ export function readableDomains(user: CurrentUser): Prisma.DomainWhereInput {
     : { isManaged: true, users: { some: { id: user.id } } };
 }
 
-const readableEmails = (user: CurrentUser): Prisma.EmailWhereInput => ({
+export const readableEmails = (user: CurrentUser): Prisma.EmailWhereInput => ({
   deletedAt: null,
   domain: readableDomains(user),
 });

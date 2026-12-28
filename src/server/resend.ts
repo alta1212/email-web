@@ -1,0 +1,147 @@
+import "server-only";
+import { z } from "zod";
+
+const API = "https://api.resend.com";
+const TIMEOUT_MS = 20_000;
+/** Closest region to Vietnam. Resend does not allow changing it later. */
+const REGION = "ap-northeast-1";
+
+export type OutgoingEmail = {
+  from: string;
+  to: string[];
+  cc: string[];
+  subject: string;
+  text: string;
+  headers: Record<string, string>;
+};
+
+/** Its message can be shown to the user. */
+export class ResendError extends Error {
+  constructor(
+    message: string,
+    /** False when the request may have taken effect despite the error. */
+    readonly rejected: boolean,
+  ) {
+    super(message);
+  }
+}
+
+const idSchema = z.object({ id: z.string() });
+const errorSchema = z.object({ message: z.string() });
+const domainSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+});
+const domainListSchema = z.object({
+  data: z.array(domainSchema),
+  has_more: z.boolean().default(false),
+});
+const domainDetailSchema = domainSchema.extend({
+  records: z
+    .array(
+      z.object({
+        record: z.string(),
+        name: z.string(),
+        type: z.string(),
+        value: z.string(),
+        priority: z.number().optional(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+});
+
+function rejection(status: number, message: string) {
+  if (/restricted to only send/i.test(message)) {
+    return "Key Resend này chỉ có quyền gửi. Hãy dùng key có quyền Full access.";
+  }
+  if (status === 401 || /api key/i.test(message)) {
+    return "Key Resend không hợp lệ.";
+  }
+  if (status === 429) return "Resend báo đã hết hạn mức, hãy thử lại sau.";
+  if (/domain is not verified/i.test(message)) {
+    return "Domain của email gửi chưa được xác minh trên Resend.";
+  }
+  return `Resend từ chối: ${message || status}`;
+}
+
+function parse<Schema extends z.ZodType>(schema: Schema, body: string) {
+  try {
+    return schema.parse(JSON.parse(body));
+  } catch {
+    return null;
+  }
+}
+
+async function request<Schema extends z.ZodType>(
+  key: string,
+  path: string,
+  schema: Schema,
+  body?: object,
+  headers?: Record<string, string>,
+) {
+  const unknown = new ResendError("Không nhận được phản hồi từ Resend.", false);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(API + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    text = await response.text();
+  } catch {
+    throw unknown;
+  }
+  if (response.status >= 500) throw unknown;
+  if (!response.ok) {
+    const reason = parse(errorSchema, text)?.message ?? "";
+    throw new ResendError(rejection(response.status, reason), true);
+  }
+  const result = parse(schema, text);
+  if (!result) throw unknown;
+  return result;
+}
+
+/** The idempotency key makes a repeated request deliver only once. */
+export async function sendEmail(
+  key: string,
+  email: OutgoingEmail,
+  idempotencyKey: string,
+) {
+  const { id } = await request(key, "/emails", idSchema, email, {
+    "Idempotency-Key": idempotencyKey,
+  });
+  return id;
+}
+
+export async function listDomains(key: string) {
+  const domains: z.output<typeof domainSchema>[] = [];
+  for (let after = ""; ; ) {
+    const page = await request(
+      key,
+      `/domains?limit=100${after && `&after=${after}`}`,
+      domainListSchema,
+    );
+    domains.push(...page.data);
+    const last = page.data.at(-1);
+    if (!page.has_more || !last) return domains;
+    after = last.id;
+  }
+}
+
+export const getDomain = (key: string, id: string) =>
+  request(key, `/domains/${id}`, domainDetailSchema);
+
+export const createDomain = (key: string, name: string) =>
+  request(key, "/domains", idSchema, { name, region: REGION });
+
+/** Starts a check of the DNS records; the result arrives a little later. */
+export const verifyDomain = (key: string, id: string) =>
+  request(key, `/domains/${id}/verify`, idSchema, {});

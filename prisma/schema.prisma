@@ -42,6 +42,44 @@ model User {
   domains      Domain[] // domains a USER may read; ADMIN reads everything
   sessions     Session[]
   reads        EmailRead[]
+  senders      Sender[] // addresses a USER may send from; ADMIN may use all
+  sentEmails   SentEmail[]
+}
+
+/// The Resend account used for sending; holds at most one row.
+model ResendKey {
+  id             String   @id
+  tokenEncrypted Bytes
+  tokenLast4     String
+  createdAt      DateTime @default(now())
+}
+
+/// An address mail may be sent from. Its domain is verified on Resend.
+model Sender {
+  id        String   @id @default(cuid())
+  address   String   @unique
+  /// Shown to recipients.
+  name      String
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+/// Mail sent through Resend.
+model SentEmail {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fromName    String
+  fromAddress String
+  to          String[]
+  cc          String[]
+  subject     String
+  textBody    String
+  /// Empty when it is unknown whether Resend accepted the email.
+  resendId    String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model Session {

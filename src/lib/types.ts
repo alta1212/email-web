@@ -118,6 +118,7 @@ export type UserRow = {
   email: string;
   role: Role;
   domainIds: string[];
+  senderIds: string[];
   lastLogin: string;
 };
 
@@ -126,4 +127,66 @@ export type UserInput = {
   email: string;
   role: Role;
   domainIds: string[];
+  senderIds: string[];
+};
+
+export type SenderInput = { address: string; name: string };
+
+export type SenderOption = SenderInput & { id: string };
+
+export type SenderRow = SenderOption & {
+  userCount: number;
+  /** Its domain is verified on Resend. */
+  ready: boolean;
+};
+
+export type ResendDomainRow = {
+  id: string;
+  name: string;
+  verified: boolean;
+  /** DNS records the domain needs; empty once it is verified. */
+  records: {
+    type: string;
+    name: string;
+    value: string;
+    priority?: number;
+    verified: boolean;
+  }[];
+};
+
+export type SenderOverview = {
+  keyLast4: string | null;
+  error: string;
+  domains: ResendDomainRow[];
+  senders: SenderRow[];
+};
+
+export type ComposeInput = {
+  senderId: string;
+  to: string[];
+  cc: string[];
+  subject: string;
+  text: string;
+  replyToId: string | null;
+};
+
+export type ComposeDraft = {
+  replyToId: string;
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+};
+
+export type SentRow = {
+  id: string;
+  from: string;
+  sentBy: string;
+  to: string;
+  cc: string;
+  subject: string;
+  text: string;
+  time: string;
+  /** False when it is unknown whether the email went out. */
+  confirmed: boolean;
 };

@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import type { EmailDetail } from "@/lib/types";
 import { EmailBody } from "./email-body";
 
 type MailReaderProps = {
   email: EmailDetail;
   isAdmin: boolean;
+  canSend: boolean;
   pending: boolean;
   onMarkUnread: () => void;
   onDelete: () => void;
@@ -24,6 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
 export function MailReader({
   email,
   isAdmin,
+  canSend,
   pending,
   onMarkUnread,
   onDelete,
@@ -36,6 +39,14 @@ export function MailReader({
   return (
     <div className="flex max-w-[760px] flex-col gap-5.5">
       <div className="flex flex-wrap gap-2">
+        {canSend && (
+          <Link
+            href={`/compose?reply=${email.id}`}
+            className={`flex items-center ${buttonClass()}`}
+          >
+            Trả lời
+          </Link>
+        )}
         {isAdmin && (
           <Button disabled title="Email Worker hiện chưa hỗ trợ chuyển tiếp">
             Chuyển tiếp lại

@@ -13,6 +13,10 @@ type ButtonProps = ComponentProps<"button"> & {
   variant?: keyof typeof VARIANTS;
 };
 
+/** Also for links that should look like a button. */
+export const buttonClass = (variant: keyof typeof VARIANTS = "primary") =>
+  `min-h-11 rounded-lg px-4 text-sm disabled:cursor-default disabled:opacity-60 ${VARIANTS[variant]}`;
+
 export function Button({
   variant = "primary",
   type = "button",
@@ -22,7 +26,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`min-h-11 rounded-lg px-4 text-sm disabled:cursor-default disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
+      className={`${buttonClass(variant)} ${className}`}
       {...props}
     />
   );

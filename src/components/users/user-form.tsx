@@ -12,7 +12,12 @@ import {
 } from "@/components/ui/fields";
 import { SidePanel } from "@/components/ui/page";
 import { useAction } from "@/components/ui/use-action";
-import type { DomainOption, UserInput, UserRow } from "@/lib/types";
+import type {
+  DomainOption,
+  SenderOption,
+  UserInput,
+  UserRow,
+} from "@/lib/types";
 import {
   createUserAction,
   deleteUserAction,
@@ -34,6 +39,7 @@ type UserFormProps = {
   user: UserRow | null;
   isSelf: boolean;
   domains: DomainOption[];
+  senders: SenderOption[];
   onClose: () => void;
 };
 
@@ -47,12 +53,22 @@ function accessSummary(form: UserInput, domains: DomainOption[]) {
   return `Thấy thư của ${allowed.length} domain, ${routers} router.`;
 }
 
-export function UserForm({ user, isSelf, domains, onClose }: UserFormProps) {
+const toggle = (ids: string[], id: string) =>
+  ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+
+export function UserForm({
+  user,
+  isSelf,
+  domains,
+  senders,
+  onClose,
+}: UserFormProps) {
   const [form, setForm] = useState<UserInput>({
     name: user?.name ?? "",
     email: user?.email ?? "",
     role: user?.role ?? "USER",
     domainIds: user?.domainIds ?? [],
+    senderIds: user?.senderIds ?? [],
   });
   const [password, setPassword] = useState("");
   const { pending, error, setError, run } = useAction();
@@ -60,15 +76,6 @@ export function UserForm({ user, isSelf, domains, onClose }: UserFormProps) {
   function patch(values: Partial<UserInput>) {
     setError("");
     setForm((previous) => ({ ...previous, ...values }));
-  }
-
-  function toggleDomain(id: string) {
-    const { domainIds } = form;
-    patch({
-      domainIds: domainIds.includes(id)
-        ? domainIds.filter((other) => other !== id)
-        : [...domainIds, id],
-    });
   }
 
   function submit(event: FormEvent) {
@@ -133,12 +140,39 @@ export function UserForm({ user, isSelf, domains, onClose }: UserFormProps) {
               >
                 <Checkbox
                   checked={form.domainIds.includes(domain.id)}
-                  onChange={() => toggleDomain(domain.id)}
+                  onChange={() =>
+                    patch({ domainIds: toggle(form.domainIds, domain.id) })
+                  }
                 />
                 <DomainDot color={domain.color} />
                 <span className="flex-auto font-medium">{domain.name}</span>
                 <span className="text-[13px] text-muted">
                   {domain.routerCount} router
+                </span>
+              </label>
+            ))}
+          </Fieldset>
+        )}
+        {form.role === "USER" && (
+          <Fieldset legend="Email được phép gửi">
+            {senders.length === 0 && (
+              <p className="text-sm text-muted">
+                Chưa có email nào. Thêm ở trang Email gửi đi.
+              </p>
+            )}
+            {senders.map((sender) => (
+              <label
+                key={sender.id}
+                className="flex min-h-11.5 items-center gap-3 border-b border-line text-sm"
+              >
+                <Checkbox
+                  checked={form.senderIds.includes(sender.id)}
+                  onChange={() =>
+                    patch({ senderIds: toggle(form.senderIds, sender.id) })
+                  }
+                />
+                <span className="font-medium wrap-anywhere">
+                  {sender.address}
                 </span>
               </label>
             ))}

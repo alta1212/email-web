@@ -54,6 +54,13 @@ Tệp được đẩy lên ở nền sau khi nhận thư và thử lại mỗi 5
 Khi mọi tệp của một thư đã lên đủ, bản gốc của thư bị xóa khỏi database (vẫn giữ nội dung và header),
 nên backup phải gồm cả database lẫn bucket.
 
+## Gửi thư qua Resend
+
+1. Tạo API key quyền **Full access** ở resend.com/api-keys, lưu ở trang **Email gửi đi** (key được mã hóa bằng `TOKEN_ENCRYPTION_KEY`).
+2. Thêm domain vào Resend, thêm các bản ghi DNS được liệt kê rồi bấm **Xác minh**.
+3. Thêm các email dùng để gửi. Chỉ thêm được khi domain đã xác minh trên Resend.
+4. Cấp email cho từng user ở trang **Người dùng**. Admin dùng được mọi email trong danh sách.
+
 ## Deploy lên VPS
 
 Push lên `main` là tự deploy (`.github/workflows/deploy-vps.yml`): kiểm tra code, build image đẩy lên GHCR,

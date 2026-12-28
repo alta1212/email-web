@@ -5,17 +5,23 @@ import { Button } from "@/components/ui/button";
 import { DomainFilter } from "@/components/ui/domain-filter";
 import { TextInput } from "@/components/ui/fields";
 import { PageHeader, PageLayout } from "@/components/ui/page";
-import type { DomainOption, UserRow } from "@/lib/types";
+import type { DomainOption, SenderOption, UserRow } from "@/lib/types";
 import { UserForm } from "./user-form";
 import { UserTable } from "./user-table";
 
 type UsersViewProps = {
   users: UserRow[];
   domains: DomainOption[];
+  senders: SenderOption[];
   currentUserId: string;
 };
 
-export function UsersView({ users, domains, currentUserId }: UsersViewProps) {
+export function UsersView({
+  users,
+  domains,
+  senders,
+  currentUserId,
+}: UsersViewProps) {
   const [query, setQuery] = useState("");
   const [domainId, setDomainId] = useState("");
   const [panel, setPanel] = useState<UserRow | "new" | null>(null);
@@ -39,6 +45,7 @@ export function UsersView({ users, domains, currentUserId }: UsersViewProps) {
             user={editing}
             isSelf={editing?.id === currentUserId}
             domains={domains}
+            senders={senders}
             onClose={() => setPanel(null)}
           />
         )

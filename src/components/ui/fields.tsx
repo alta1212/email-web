@@ -7,6 +7,18 @@ export function TextInput({ className = "", ...props }: ComponentProps<"input">)
   return <input className={`${CONTROL} px-3.5 ${className}`} {...props} />;
 }
 
+export function TextArea({
+  className = "",
+  ...props
+}: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      className={`min-w-0 resize-y rounded-lg border border-field bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink ${className}`}
+      {...props}
+    />
+  );
+}
+
 export function Select({ className = "", ...props }: ComponentProps<"select">) {
   return <select className={`${CONTROL} px-2.5 ${className}`} {...props} />;
 }

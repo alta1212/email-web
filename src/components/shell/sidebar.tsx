@@ -7,9 +7,15 @@ import { Logo } from "@/components/ui/logo";
 import { logoutAction } from "@/server/actions/auth";
 import { NAV_ITEMS } from "./nav-items";
 
-export function Sidebar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
+type SidebarProps = { name: string; isAdmin: boolean; canSend: boolean };
+
+export function Sidebar({ name, isAdmin, canSend }: SidebarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const items = NAV_ITEMS.filter(
+    ({ adminOnly, senderOnly }) =>
+      isAdmin || (!adminOnly && (canSend || !senderOnly)),
+  );
 
   return (
     <div className="flex flex-col gap-4 bg-mint px-3 py-4 desk:w-58 desk:flex-none desk:overflow-y-auto">
@@ -30,7 +36,7 @@ export function Sidebar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
         className={`flex-col gap-4 desk:flex ${open ? "flex" : "hidden"}`}
       >
         <nav aria-label="Menu chính" className="flex flex-col gap-1">
-          {NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly).map((item) => {
+          {items.map((item) => {
             const active = pathname === item.href;
             return (
               <Link

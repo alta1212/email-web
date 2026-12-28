@@ -18,6 +18,7 @@ const userSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   role: z.enum(["ADMIN", "USER"]),
   domainIds: z.array(idSchema).max(500),
+  senderIds: z.array(idSchema).max(500),
 });
 
 const INVALID = "Nhập tên và một email hợp lệ.";

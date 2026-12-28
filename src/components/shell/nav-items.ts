@@ -1,6 +1,13 @@
 import type { Route } from "next";
 
-type NavItem = { href: Route; label: string; icon: string; adminOnly: boolean };
+type NavItem = {
+  href: Route;
+  label: string;
+  icon: string;
+  adminOnly: boolean;
+  /** Hidden from users who may not send from any address. */
+  senderOnly?: boolean;
+};
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -10,9 +17,29 @@ export const NAV_ITEMS: NavItem[] = [
     adminOnly: false,
   },
   {
+    href: "/compose",
+    label: "Soạn thư",
+    icon: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+    adminOnly: false,
+    senderOnly: true,
+  },
+  {
+    href: "/sent",
+    label: "Đã gửi",
+    icon: "M21 3L10 14M21 3l-7 18-4-7-7-4z",
+    adminOnly: false,
+    senderOnly: true,
+  },
+  {
     href: "/routers",
     label: "Email router",
     icon: "M4 6h5c5 0 3 12 8 12h3M4 18h5c1.5 0 2.4-1 3-2.5M13 8.5C13.6 7 14.5 6 16 6h4M17.5 3.5L20 6l-2.5 2.5M17.5 15.5L20 18l-2.5 2.5",
+    adminOnly: true,
+  },
+  {
+    href: "/senders",
+    label: "Email gửi đi",
+    icon: "M3 7h11v10H3zM3 8l5.5 4L14 8M17 9h4M17 12h4M17 15h4",
     adminOnly: true,
   },
   {
