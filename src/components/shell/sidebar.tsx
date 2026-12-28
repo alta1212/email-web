@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Logo } from "@/components/ui/logo";
 import { logoutAction } from "@/server/actions/auth";
 import { NAV_ITEMS } from "./nav-items";
 
-export function Sidebar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
+type SidebarProps = {
+  name: string;
+  isAdmin: boolean;
+  /** Shown between the menu and the account. */
+  children?: ReactNode;
+};
+
+export function Sidebar({ name, isAdmin, children }: SidebarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -60,6 +67,7 @@ export function Sidebar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
             );
           })}
         </nav>
+        {children}
         <div className="mt-2 flex flex-col gap-2.5 border-t border-[#C6D3CB] px-3 pt-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold">{name}</span>

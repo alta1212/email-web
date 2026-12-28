@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { isFreshTimestamp, isValidSignature } from "@/lib/webhook-signature";
+import { offloadAttachments } from "@/server/services/attachment-storage";
 import { ingestEmail } from "@/server/services/ingest";
 
 export async function POST(request: Request) {
@@ -38,6 +40,8 @@ export async function POST(request: Request) {
     if (status === "invalid-recipient") {
       return Response.json({ error: "invalid recipient" }, { status: 400 });
     }
+    // The email is safe already, so the sender does not wait for R2.
+    if (status === "stored") after(offloadAttachments);
     return Response.json({ status });
   } catch (error) {
     // Non-2xx tells the sender the email was not stored.

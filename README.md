@@ -44,6 +44,16 @@ Kiểm tra code bằng `npm run typecheck` và `npm run lint`.
 Worker `EMAIL_WORKER_NAME`; Worker gọi webhook và app quyết định lưu hay bỏ thư. App không ghi đè rule
 do bạn tự tạo trỏ đi nơi khác.
 
+## Lưu tệp đính kèm trên Cloudflare R2
+
+1. Trong dashboard Cloudflare, mở **R2** và tạo một bucket riêng, không bật truy cập công khai.
+2. Ở **API Tokens → Manage**, tạo token quyền **Object Read & Write**, chỉ cho bucket đó.
+3. Đặt `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` rồi khởi động lại app.
+
+Tệp được đẩy lên ở nền sau khi nhận thư và thử lại mỗi 5 phút nếu lỗi. Tệp của thư cũ cũng được chuyển lên.
+Khi mọi tệp của một thư đã lên đủ, bản gốc của thư bị xóa khỏi database (vẫn giữ nội dung và header),
+nên backup phải gồm cả database lẫn bucket.
+
 ## Deploy lên VPS
 
 Push lên `main` là tự deploy (`.github/workflows/deploy-vps.yml`): kiểm tra code, build image đẩy lên GHCR,

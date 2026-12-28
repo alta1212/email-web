@@ -34,21 +34,27 @@ export async function parseMime(raw: Uint8Array) {
   };
 }
 
-export async function extractAttachment(raw: Uint8Array, position: number) {
+/** Contents in the same order as `position`. */
+export async function extractAttachments(raw: Uint8Array) {
   const mail = await PostalMime.parse(raw);
-  const item = mail.attachments[position];
-  return item ? attachmentBytes(item) : null;
+  return mail.attachments.map(attachmentBytes);
 }
 
 const contentKey = (id: string) => id.replace(/^<|>$/g, "").toLowerCase();
 
-export async function embedInlineImages(raw: Uint8Array, html: string) {
+export async function embedInlineImages(
+  raw: Uint8Array,
+  html: string,
+  maxSize = Infinity,
+) {
   const mail = await PostalMime.parse(raw);
   const images = new Map<string, string>();
   for (const item of mail.attachments) {
     const media = mediaOf(item.filename ?? "", item.mimeType);
     if (!item.contentId || media?.kind !== "image") continue;
-    const data = Buffer.from(attachmentBytes(item)).toString("base64");
+    const bytes = attachmentBytes(item);
+    if (bytes.byteLength > maxSize) continue;
+    const data = Buffer.from(bytes).toString("base64");
     images.set(
       contentKey(item.contentId),
       `data:${media.type};base64,${data}`,

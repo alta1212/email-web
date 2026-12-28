@@ -3,7 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { daysAgo, fullTime, shortTime } from "@/lib/format";
 import type { EmailDetail, EmailListItem } from "@/lib/types";
 import { db } from "../db";
-import { embedInlineImages, extractAttachment } from "../mime";
+import { embedInlineImages, extractAttachments } from "../mime";
+import { getObject } from "../object-storage";
 import type { CurrentUser } from "../session";
 
 const LIST_LIMIT = 300;
@@ -54,7 +55,7 @@ async function withInlineImages(id: string, html: string) {
     where: { id },
     select: { raw: true },
   });
-  return email ? embedInlineImages(email.raw, html) : html;
+  return email?.raw ? embedInlineImages(email.raw, html) : html;
 }
 
 export async function getEmail(
@@ -107,19 +108,23 @@ export async function setEmailDeleted(id: string, deleted: boolean) {
   });
 }
 
-export async function getAttachment(user: CurrentUser, id: string) {
-  const attachment = await db.attachment.findFirst({
+/** Access check only; it reads neither R2 nor the stored message. */
+export async function findAttachment(user: CurrentUser, id: string) {
+  return db.attachment.findFirst({
     where: { id, email: readableEmails(user) },
-    select: {
-      filename: true,
-      position: true,
-      email: { select: { raw: true } },
-    },
+    select: { id: true, filename: true, position: true, storageKey: true },
   });
-  if (!attachment) return null;
-  const content = await extractAttachment(
-    attachment.email.raw,
-    attachment.position,
-  );
-  return content && { filename: attachment.filename, content };
+}
+
+type FoundAttachment = NonNullable<Awaited<ReturnType<typeof findAttachment>>>;
+
+export async function readAttachment(attachment: FoundAttachment) {
+  const { id, position, storageKey } = attachment;
+  if (storageKey) return getObject(storageKey);
+
+  const email = await db.email.findFirst({
+    where: { attachments: { some: { id } } },
+    select: { raw: true },
+  });
+  return email?.raw && (await extractAttachments(email.raw))[position];
 }

@@ -127,7 +127,8 @@ model Email {
   textBody    String?
   htmlBody    String?
   rawHeaders  String
-  raw         Bytes
+  /// Original message; removed once its attachments are on R2.
+  raw         Bytes?
   status      DeliveryStatus
   receivedAt  DateTime       @default(now())
   deletedAt   DateTime?
@@ -137,15 +138,17 @@ model Email {
   @@index([domainId, receivedAt(sort: Desc)])
 }
 
-/// Attachment content stays inside Email.raw; `position` locates it there.
+/// Content is on R2 when `storageKey` is set. Until then it is inside
+/// Email.raw, where `position` locates it.
 model Attachment {
-  id       String @id @default(cuid())
-  emailId  String
-  email    Email  @relation(fields: [emailId], references: [id], onDelete: Cascade)
-  position Int
-  filename String
-  mimeType String
-  size     Int
+  id         String  @id @default(cuid())
+  emailId    String
+  email      Email   @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  position   Int
+  filename   String
+  mimeType   String
+  size       Int
+  storageKey String?
 
   @@unique([emailId, position])
 }

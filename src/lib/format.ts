@@ -35,7 +35,9 @@ export function fullTime(date: Date) {
 }
 
 export function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  // Decimal units, the same as Cloudflare uses for billing.
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1000 ** 2) return `${Math.round(bytes / 1000)} KB`;
+  if (bytes < 1000 ** 3) return `${(bytes / 1000 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1000 ** 3).toFixed(2)} GB`;
 }
