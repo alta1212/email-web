@@ -14,8 +14,21 @@ export type DomainOption = {
   id: string;
   name: string;
   color: string;
+  /** Has a Cloudflare key, so its routers become real routing rules. */
+  connected: boolean;
   routerCount: number;
 };
+
+export type TokenPermissions = {
+  zones: boolean;
+  rules: boolean;
+  addresses: boolean;
+  settings: boolean;
+};
+
+export type TokenCheckResult =
+  | { ok: true; permissions: TokenPermissions; zoneCount: number }
+  | { ok: false; error: string };
 
 export type EmailListItem = {
   id: string;

@@ -38,6 +38,12 @@ Kiểm tra code bằng `npm run typecheck` và `npm run lint`.
 `POST /api/v1/hook-mail` nhận email MIME thô kèm các header `X-Email-Timestamp`, `X-Email-Id`,
 `X-Email-From`, `X-Email-To` và `X-Email-Signature`.
 
+## Nối Cloudflare
+
+Đặt `TOKEN_ENCRYPTION_KEY`, rồi thêm API token ở trang Domain. Mỗi router tạo một Email Routing rule trỏ về
+Worker `EMAIL_WORKER_NAME`; Worker gọi webhook và app quyết định lưu hay bỏ thư. App không ghi đè rule
+do bạn tự tạo trỏ đi nơi khác.
+
 ## Deploy lên VPS
 
 Push lên `main` là tự deploy (`.github/workflows/deploy-vps.yml`): kiểm tra code, build image đẩy lên GHCR,

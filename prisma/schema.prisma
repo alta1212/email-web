@@ -64,18 +64,20 @@ model CloudflareKey {
 }
 
 model Domain {
-  id              String         @id @default(cuid())
-  name            String         @unique
-  color           String
-  mxStatus        MxStatus       @default(MISSING)
-  isManaged       Boolean        @default(false)
-  lastSyncedAt    DateTime?
-  cloudflareKeyId String?
-  cloudflareKey   CloudflareKey? @relation(fields: [cloudflareKeyId], references: [id], onDelete: SetNull)
-  createdAt       DateTime       @default(now())
-  routers         Router[]
-  emails          Email[]
-  users           User[]
+  id                  String         @id @default(cuid())
+  name                String         @unique
+  color               String
+  mxStatus            MxStatus       @default(MISSING)
+  isManaged           Boolean        @default(false)
+  lastSyncedAt        DateTime?
+  cloudflareZoneId    String?
+  cloudflareAccountId String?
+  cloudflareKeyId     String?
+  cloudflareKey       CloudflareKey? @relation(fields: [cloudflareKeyId], references: [id], onDelete: SetNull)
+  createdAt           DateTime       @default(now())
+  routers             Router[]
+  emails              Email[]
+  users               User[]
 }
 
 model Destination {

@@ -4,7 +4,11 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { ActionResult, RouterInput } from "@/lib/types";
 import {
-  addDestination,
+  reportCloudflareErrors,
+  requestVerification,
+  syncDestinations,
+} from "../services/cloudflare";
+import {
   deleteRouter,
   saveRouter,
   setRouterEnabled,
@@ -37,7 +41,10 @@ export async function saveRouterAction(
       error: "Địa chỉ nhận chỉ gồm chữ không dấu, số và . _ + -",
     };
   }
-  const result = await saveRouter(idSchema.nullable().parse(id), parsed.data);
+  const routerId = idSchema.nullable().parse(id);
+  const result = await reportCloudflareErrors(() =>
+    saveRouter(routerId, parsed.data),
+  );
   if (result.ok) refresh();
   return result;
 }
@@ -47,19 +54,26 @@ export async function setRouterEnabledAction(
   enabled: boolean,
 ): Promise<ActionResult> {
   await requireAdmin();
-  await setRouterEnabled(idSchema.parse(id), z.boolean().parse(enabled));
-  refresh();
-  return { ok: true };
+  const routerId = idSchema.parse(id);
+  const value = z.boolean().parse(enabled);
+  return reportCloudflareErrors(async () => {
+    await setRouterEnabled(routerId, value);
+    refresh();
+    return { ok: true };
+  });
 }
 
 export async function deleteRouterAction(id: string): Promise<ActionResult> {
   await requireAdmin();
-  await deleteRouter(idSchema.parse(id));
-  refresh();
-  return { ok: true };
+  const routerId = idSchema.parse(id);
+  return reportCloudflareErrors(async () => {
+    await deleteRouter(routerId);
+    refresh();
+    return { ok: true };
+  });
 }
 
-export async function addDestinationAction(
+export async function requestVerificationAction(
   email: string,
 ): Promise<ActionResult> {
   await requireAdmin();
@@ -70,7 +84,18 @@ export async function addDestinationAction(
     .pipe(z.email())
     .safeParse(email);
   if (!parsed.success) return { ok: false, error: "Nhập một email hợp lệ." };
-  await addDestination(parsed.data);
-  refresh();
-  return { ok: true };
+  const result = await reportCloudflareErrors(() =>
+    requestVerification(parsed.data),
+  );
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function syncDestinationsAction(): Promise<ActionResult> {
+  await requireAdmin();
+  return reportCloudflareErrors(async () => {
+    await syncDestinations();
+    refresh();
+    return { ok: true };
+  });
 }

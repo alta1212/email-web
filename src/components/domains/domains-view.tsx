@@ -6,7 +6,9 @@ import { useAction } from "@/components/ui/use-action";
 import type { CloudflareKeyRow, DomainRow } from "@/lib/types";
 import {
   deleteCloudflareKeyAction,
+  enableDomainMxAction,
   setDomainManagedAction,
+  syncCloudflareAction,
 } from "@/server/actions/domains";
 import { DomainTable } from "./domain-table";
 import { KeyForm } from "./key-form";
@@ -26,8 +28,11 @@ export function DomainsView({ domains, keys, syncedAt }: DomainsViewProps) {
         title="Domain"
         description="Danh sách lấy từ Cloudflare. Bật domain nào thì MailPost quản lý domain đó."
         action={
-          <Button disabled title="Cần nối Cloudflare để đồng bộ">
-            Đồng bộ từ Cloudflare
+          <Button
+            disabled={pending || keys.length === 0}
+            onClick={() => run(syncCloudflareAction)}
+          >
+            {pending ? "Đang xử lý…" : "Đồng bộ từ Cloudflare"}
           </Button>
         }
       />
@@ -47,6 +52,7 @@ export function DomainsView({ domains, keys, syncedAt }: DomainsViewProps) {
         onToggle={({ id, isManaged }) =>
           run(() => setDomainManagedAction(id, !isManaged))
         }
+        onEnableMx={({ id }) => run(() => enableDomainMxAction(id))}
       />
       <KeyList
         keys={keys}

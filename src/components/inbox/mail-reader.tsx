@@ -31,7 +31,7 @@ export function MailReader({
     <div className="flex max-w-[760px] flex-col gap-5.5">
       <div className="flex flex-wrap gap-2">
         {isAdmin && (
-          <Button disabled title="Cần nối Cloudflare để chuyển tiếp">
+          <Button disabled title="Email Worker hiện chưa hỗ trợ chuyển tiếp">
             Chuyển tiếp lại
           </Button>
         )}

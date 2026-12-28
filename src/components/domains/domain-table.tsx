@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { DomainDot } from "@/components/ui/domain-dot";
 import { Switch } from "@/components/ui/switch";
 import { CELL, type Column, Table } from "@/components/ui/table";
@@ -14,7 +15,7 @@ const COLUMNS: Column[] = [
 
 const MX_STATUS: Record<MxStatus, { label: string; className: string }> = {
   ACTIVE: { label: "Đang hoạt động", className: "text-brand" },
-  MISSING: { label: "Chưa có bản ghi MX", className: "text-warning" },
+  MISSING: { label: "Chưa bật nhận mail", className: "text-warning" },
   OTHER_PROVIDER: {
     label: "MX đang trỏ dịch vụ khác",
     className: "text-danger",
@@ -25,9 +26,15 @@ type DomainTableProps = {
   domains: DomainRow[];
   pending: boolean;
   onToggle: (domain: DomainRow) => void;
+  onEnableMx: (domain: DomainRow) => void;
 };
 
-export function DomainTable({ domains, pending, onToggle }: DomainTableProps) {
+export function DomainTable({
+  domains,
+  pending,
+  onToggle,
+  onEnableMx,
+}: DomainTableProps) {
   return (
     <Table columns={COLUMNS}>
       {domains.map((domain) => {
@@ -45,7 +52,21 @@ export function DomainTable({ domains, pending, onToggle }: DomainTableProps) {
                 </span>
               </div>
             </th>
-            <td className={`${CELL} ${mx.className}`}>{mx.label}</td>
+            <td className={CELL}>
+              <div className="flex flex-col items-start gap-1">
+                <span className={mx.className}>{mx.label}</span>
+                {domain.mxStatus === "MISSING" && domain.keyName && (
+                  <Button
+                    variant="soft"
+                    className="min-h-9! px-3! text-[13px]!"
+                    disabled={pending}
+                    onClick={() => onEnableMx(domain)}
+                  >
+                    Thêm bản ghi MX
+                  </Button>
+                )}
+              </div>
+            </td>
             <td className={`${CELL} tabular-nums`}>{domain.routerCount}</td>
             <td className={CELL}>
               {domain.userCount ? `${domain.userCount} user` : "Chỉ admin"}

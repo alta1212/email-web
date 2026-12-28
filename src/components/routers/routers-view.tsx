@@ -103,7 +103,10 @@ export function RoutersView({
             : "Không có router nào khớp. Thử từ khóa khác hoặc chọn “Mọi domain”."}
         </p>
       )}
-      <DestinationList destinations={destinations} />
+      <DestinationList
+        destinations={destinations}
+        connected={domains.some((domain) => domain.connected)}
+      />
     </PageLayout>
   );
 }

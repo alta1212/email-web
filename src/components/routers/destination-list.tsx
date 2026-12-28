@@ -5,12 +5,17 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/fields";
 import { useAction } from "@/components/ui/use-action";
 import type { DestinationRow } from "@/lib/types";
-import { addDestinationAction } from "@/server/actions/routers";
+import {
+  requestVerificationAction,
+  syncDestinationsAction,
+} from "@/server/actions/routers";
 
 export function DestinationList({
   destinations,
+  connected,
 }: {
   destinations: DestinationRow[];
+  connected: boolean;
 }) {
   const [email, setEmail] = useState("");
   const { pending, error, run } = useAction();
@@ -18,7 +23,7 @@ export function DestinationList({
   function submit(event: FormEvent) {
     event.preventDefault();
     run(
-      () => addDestinationAction(email),
+      () => requestVerificationAction(email),
       () => setEmail(""),
     );
   }
@@ -40,10 +45,23 @@ export function DestinationList({
             <span className="font-medium wrap-anywhere">
               {destination.email}
             </span>
-            <span
-              className={destination.verified ? "text-brand" : "text-warning"}
-            >
-              {destination.verified ? "Đã xác minh" : "Chờ xác minh"}
+            <span className="flex items-center gap-3.5">
+              <span
+                className={destination.verified ? "text-brand" : "text-warning"}
+              >
+                {destination.verified ? "Đã xác minh" : "Chờ xác minh"}
+              </span>
+              {!destination.verified && (
+                <Button
+                  variant="soft"
+                  disabled={pending || !connected}
+                  onClick={() =>
+                    run(() => requestVerificationAction(destination.email))
+                  }
+                >
+                  Gửi lại
+                </Button>
+              )}
             </span>
           </li>
         ))}
@@ -60,13 +78,22 @@ export function DestinationList({
           onChange={(event) => setEmail(event.target.value)}
           className="max-w-90 flex-[1_1_220px]"
         />
-        <Button type="submit" variant="soft" disabled={pending}>
-          Thêm địa chỉ
+        <Button type="submit" variant="soft" disabled={pending || !connected}>
+          Thêm và gửi thư xác minh
+        </Button>
+        <Button
+          variant="neutral"
+          disabled={pending || !connected}
+          onClick={() => run(syncDestinationsAction)}
+        >
+          Cập nhật trạng thái
         </Button>
       </form>
-      <p className="text-[13px] text-muted">
-        Chưa nối Cloudflare nên hệ thống chưa gửi được thư xác minh.
-      </p>
+      {!connected && (
+        <p className="text-[13px] text-warning">
+          Thêm key Cloudflare ở trang Domain để dùng phần này.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

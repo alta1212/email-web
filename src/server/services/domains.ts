@@ -15,11 +15,13 @@ export async function listDomainOptions(
       id: true,
       name: true,
       color: true,
+      cloudflareKeyId: true,
       _count: { select: { routers: true } },
     },
   });
-  return domains.map(({ _count, ...domain }) => ({
+  return domains.map(({ _count, cloudflareKeyId, ...domain }) => ({
     ...domain,
+    connected: cloudflareKeyId !== null,
     routerCount: _count.routers,
   }));
 }

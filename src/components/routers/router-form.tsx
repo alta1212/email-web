@@ -96,6 +96,11 @@ export function RouterForm({
           <span className="text-[13px] text-muted">
             Nhập dấu * để nhận mọi địa chỉ chưa có router.
           </span>
+          {!domains.find(({ id }) => id === form.domainId)?.connected && (
+            <span className="text-[13px] text-warning">
+              Domain này chưa gắn key Cloudflare, nên router chỉ lưu trong MailPost.
+            </span>
+          )}
         </Field>
         <Fieldset legend="Khi có thư tới">
           {ROUTER_ACTIONS.map(({ value, title, note }) => (

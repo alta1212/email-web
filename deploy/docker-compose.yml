@@ -42,6 +42,8 @@ services:
       TZ: Asia/Ho_Chi_Minh
       DATABASE_URL: *database-url
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Thiếu WEBHOOK_SECRET trong .env}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+      EMAIL_WORKER_NAME: ${EMAIL_WORKER_NAME:-email-to-webhook}
     depends_on:
       db:
         condition: service_healthy

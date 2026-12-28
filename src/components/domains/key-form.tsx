@@ -1,52 +1,96 @@
+"use client";
+
+import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, TextInput } from "@/components/ui/fields";
 import { SidePanel } from "@/components/ui/page";
+import { useAction } from "@/components/ui/use-action";
+import type { TokenPermissions } from "@/lib/types";
+import {
+  checkTokenAction,
+  saveCloudflareKeyAction,
+} from "@/server/actions/domains";
+import { PermissionList } from "./permission-list";
 
-const PERMISSIONS = [
-  { name: "Zone: Read", note: "Đọc danh sách domain" },
-  { name: "Email Routing Rules: Edit", note: "Tạo, sửa, xóa router" },
-  { name: "Email Routing Addresses: Edit", note: "Thêm địa chỉ đích" },
-  { name: "DNS: Edit", note: "Thêm bản ghi MX giúp bạn" },
-];
+type Check = { permissions: TokenPermissions; zoneCount: number };
 
-/** Disabled until the Cloudflare API integration can verify a token. */
 export function KeyForm() {
+  const [name, setName] = useState("");
+  const [token, setToken] = useState("");
+  const [check, setCheck] = useState<Check | null>(null);
+  const { pending, error, setError, run } = useAction();
+
+  const ready =
+    check !== null && Object.values(check.permissions).every(Boolean);
+
+  function reset() {
+    setName("");
+    setToken("");
+    setCheck(null);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (ready) run(() => saveCloudflareKeyAction(name, token), reset);
+    else run(() => checkTokenAction(token), setCheck);
+  }
+
+  const action = ready ? "Lưu key và đồng bộ" : "Kiểm tra token";
+
   return (
     <SidePanel label="Thêm key Cloudflare" title="Thêm key Cloudflare">
-      <p className="-mt-3 text-sm leading-relaxed text-muted">
-        Dùng API token giới hạn quyền, không dùng Global API Key.
-      </p>
-      <Field label="Tên gợi nhớ" htmlFor="key-name">
-        <TextInput
-          id="key-name"
-          disabled
-          placeholder="ví dụ: Tài khoản công ty"
-        />
-      </Field>
-      <Field label="API token" htmlFor="key-token">
-        <TextInput
-          id="key-token"
-          type="password"
-          autoComplete="off"
-          disabled
-          placeholder="Dán token vào đây"
-        />
-      </Field>
-      <div className="flex flex-col gap-2.5">
-        <h3 className="text-sm font-semibold">Quyền cần có</h3>
-        <ul className="flex flex-col gap-3 text-sm">
-          {PERMISSIONS.map(({ name, note }) => (
-            <li key={name} className="flex flex-col">
-              <span className="font-medium">{name}</span>
-              <span className="text-[13px] text-muted">{note}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="text-sm text-warning">
-        Phần nối Cloudflare chưa hoàn thiện nên chưa thêm được key.
-      </p>
-      <Button disabled>Kiểm tra token</Button>
+      <form onSubmit={submit} className="flex flex-col gap-5.5">
+        <p className="-mt-3 text-sm leading-relaxed text-muted">
+          Dùng API token giới hạn quyền, không dùng Global API Key.
+        </p>
+        <Field label="Tên gợi nhớ" htmlFor="key-name">
+          <TextInput
+            id="key-name"
+            autoComplete="off"
+            maxLength={100}
+            placeholder="ví dụ: Tài khoản công ty"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field label="API token" htmlFor="key-token">
+          <TextInput
+            id="key-token"
+            type="password"
+            autoComplete="off"
+            required
+            placeholder="Dán token vào đây"
+            value={token}
+            onChange={(event) => {
+              setToken(event.target.value);
+              setCheck(null);
+              setError("");
+            }}
+          />
+          <span className="text-[13px] text-muted">
+            Token được mã hóa khi lưu và không hiện lại.
+          </span>
+        </Field>
+        <PermissionList permissions={check?.permissions ?? null} />
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        {check && !error && (
+          <p
+            role="status"
+            className={`text-sm ${ready ? "text-brand" : "text-danger"}`}
+          >
+            {ready
+              ? `Token dùng được, thấy ${check.zoneCount} domain. Bấm lưu để dùng.`
+              : "Token còn thiếu quyền. Thêm quyền trên Cloudflare rồi kiểm tra lại."}
+          </p>
+        )}
+        <Button type="submit" disabled={pending}>
+          {pending ? "Đang xử lý…" : action}
+        </Button>
+      </form>
     </SidePanel>
   );
 }

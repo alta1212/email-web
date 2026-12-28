@@ -6,8 +6,11 @@ import type {
   RouterInput,
   RouterRow,
 } from "@/lib/types";
+import { removeRule, saveRule } from "../cloudflare/email-routing";
 import { db } from "../db";
+import { findZone } from "./cloudflare";
 
+const ADDRESS_TAKEN = "Địa chỉ này đã có router. Hãy sửa router đó.";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const destinationSelect = { id: true, email: true, verifiedAt: true } as const;
@@ -78,6 +81,31 @@ export async function saveRouter(
     }
   }
 
+  const previous = id
+    ? await db.router.findUnique({
+        where: { id },
+        select: { localPart: true, domainId: true, enabled: true },
+      })
+    : null;
+  if (id && !previous) {
+    return { ok: false, error: "Router không còn tồn tại." };
+  }
+  const taken = await db.router.count({
+    where: { domainId, localPart, id: id ? { not: id } : undefined },
+  });
+  if (taken > 0) return { ok: false, error: ADDRESS_TAKEN };
+
+  // Cloudflare goes first: if it refuses, nothing changes here either.
+  const zone = await findZone(domainId);
+  if (zone) await saveRule(zone, localPart, previous?.enabled ?? true);
+  if (
+    previous &&
+    (previous.localPart !== localPart || previous.domainId !== domainId)
+  ) {
+    const oldZone = await findZone(previous.domainId);
+    if (oldZone) await removeRule(oldZone, previous.localPart);
+  }
+
   const connect = destinationIds.map((destinationId) => ({
     id: destinationId,
   }));
@@ -94,10 +122,7 @@ export async function saveRouter(
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {
-        return {
-          ok: false,
-          error: "Địa chỉ này đã có router. Hãy sửa router đó.",
-        };
+        return { ok: false, error: ADDRESS_TAKEN };
       }
       if (error.code === "P2025" || error.code === "P2003") {
         return { ok: false, error: "Router hoặc domain không còn tồn tại." };
@@ -108,18 +133,24 @@ export async function saveRouter(
   return { ok: true };
 }
 
+const findAddress = (id: string) =>
+  db.router.findUnique({
+    where: { id },
+    select: { localPart: true, domainId: true },
+  });
+
 export async function setRouterEnabled(id: string, enabled: boolean) {
+  const router = await findAddress(id);
+  if (!router) return;
+  const zone = await findZone(router.domainId);
+  if (zone) await saveRule(zone, router.localPart, enabled);
   await db.router.updateMany({ where: { id }, data: { enabled } });
 }
 
 export async function deleteRouter(id: string) {
+  const router = await findAddress(id);
+  if (!router) return;
+  const zone = await findZone(router.domainId);
+  if (zone) await removeRule(zone, router.localPart);
   await db.router.deleteMany({ where: { id } });
-}
-
-export async function addDestination(email: string) {
-  await db.destination.upsert({
-    where: { email },
-    create: { email },
-    update: {},
-  });
 }
