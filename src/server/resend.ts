@@ -41,6 +41,18 @@ const domainListSchema = z.object({
   data: z.array(domainSchema),
   has_more: z.boolean().default(false),
 });
+const connectLinkSchema = z.object({
+  supported: z.boolean(),
+  dns_provider: z.string().optional(),
+  links: z
+    .array(
+      z.object({
+        purpose: z.string(),
+        url: z.url({ protocol: /^https$/ }),
+      }),
+    )
+    .default([]),
+});
 const domainDetailSchema = domainSchema.extend({
   records: z
     .array(
@@ -151,6 +163,17 @@ export async function listDomains(key: string) {
 
 export const getDomain = (key: string, id: string) =>
   request(key, `/domains/${id}`, domainDetailSchema);
+
+/** A page at the DNS provider that adds the records after a sign-in. */
+export async function getConnectLink(key: string, id: string) {
+  const { dns_provider: provider, links } = await request(
+    key,
+    `/domains/${id}/connect-link`,
+    connectLinkSchema,
+  );
+  const url = links.find(({ purpose }) => purpose === "mail")?.url;
+  return url ? { url, provider: provider ?? "" } : null;
+}
 
 export const createDomain = (key: string, name: string) =>
   request(key, "/domains", idSchema, {

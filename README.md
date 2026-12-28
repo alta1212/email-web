@@ -57,7 +57,7 @@ nên backup phải gồm cả database lẫn bucket.
 ## Gửi thư qua Resend
 
 1. Tạo API key quyền **Full access** ở resend.com/api-keys, lưu ở trang **Email gửi đi** (key được mã hóa bằng `TOKEN_ENCRYPTION_KEY`).
-2. Thêm domain vào Resend, thêm các bản ghi DNS được liệt kê rồi bấm **Xác minh**.
+2. Thêm domain vào Resend, bấm **Thêm tự động vào Cloudflare** (hoặc tự thêm các bản ghi DNS được liệt kê) rồi bấm **Xác minh**.
 3. Thêm các email dùng để gửi. Chỉ thêm được khi domain đã xác minh trên Resend.
 4. Cấp email cho từng user ở trang **Người dùng**. Admin dùng được mọi email trong danh sách.
 

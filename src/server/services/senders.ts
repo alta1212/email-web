@@ -11,6 +11,7 @@ import { db } from "../db";
 import {
   createDomain,
   deleteDomain,
+  getConnectLink,
   getDomain,
   listDomains,
   ResendError,
@@ -22,8 +23,8 @@ import { canEncryptTokens, decryptToken, encryptToken } from "../token-cipher";
 /** There is a single Resend account, so its key has a fixed id. */
 const KEY_ID = "resend";
 const VERIFIED = "verified";
-/** Records are read one domain at a time, within Resend's rate limit. */
-const MAX_DETAILS = 5;
+/** Each needs two requests, and Resend allows 10 per second. */
+const MAX_DETAILS = 4;
 
 const domainOf = (address: string) =>
   address.slice(address.lastIndexOf("@") + 1);
@@ -95,22 +96,31 @@ async function loadDomains(key: string): Promise<ResendDomainRow[]> {
   const domains = await listDomains(key);
   const waiting = domains.filter(({ status }) => status !== VERIFIED);
   const details = await Promise.all(
-    waiting.slice(0, MAX_DETAILS).map(({ id }) => getDomain(key, id)),
+    waiting.slice(0, MAX_DETAILS).map(async ({ id }) => {
+      const [{ records }, connect] = await Promise.all([
+        getDomain(key, id),
+        // Only a shortcut: the records can still be copied without it.
+        getConnectLink(key, id).catch(() => null),
+      ]);
+      return { id, records, connect };
+    }),
   );
-  return domains.map(({ id, name, status }) => ({
-    id,
-    name,
-    verified: status === VERIFIED,
-    records: (details.find((detail) => detail.id === id)?.records ?? []).map(
-      (record) => ({
+  return domains.map(({ id, name, status }) => {
+    const detail = details.find((item) => item.id === id);
+    return {
+      id,
+      name,
+      verified: status === VERIFIED,
+      connect: detail?.connect ?? null,
+      records: (detail?.records ?? []).map((record) => ({
         type: record.type,
         name: record.name,
         value: record.value,
         priority: record.priority,
         verified: record.status === VERIFIED,
-      }),
-    ),
-  }));
+      })),
+    };
+  });
 }
 
 export async function addResendDomain(name: string): Promise<ActionResult> {

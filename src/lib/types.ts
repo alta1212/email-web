@@ -143,6 +143,8 @@ export type ResendDomainRow = {
   id: string;
   name: string;
   verified: boolean;
+  /** Adds the records at the DNS provider, when it supports that. */
+  connect: { url: string; provider: string } | null;
   /** DNS records the domain needs; empty once it is verified. */
   records: {
     type: string;

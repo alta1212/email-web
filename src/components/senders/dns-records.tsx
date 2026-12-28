@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import type { ResendDomainRow } from "@/lib/types";
 
 const COPIED_MS = 1500;
@@ -12,6 +12,23 @@ export function DnsRecords({ domain }: { domain: ResendDomainRow }) {
       <summary className="min-h-8 cursor-pointer font-semibold text-brand">
         Bản ghi DNS cần thêm
       </summary>
+      {domain.connect && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
+          <a
+            href={domain.connect.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${buttonClass()} inline-flex items-center`}
+          >
+            {domain.connect.provider === "cloudflare"
+              ? "Thêm tự động vào Cloudflare"
+              : "Thêm DNS tự động"}
+          </a>
+          <span className="text-[13px] leading-relaxed text-muted">
+            Đăng nhập và duyệt ở tab mới, xong quay lại đây bấm Xác minh.
+          </span>
+        </div>
+      )}
       <ul className="flex flex-col gap-3 py-2">
         {domain.records.map((record) => (
           <li
@@ -34,8 +51,8 @@ export function DnsRecords({ domain }: { domain: ResendDomainRow }) {
         ))}
       </ul>
       <p className="text-[13px] leading-relaxed text-muted">
-        Thêm các bản ghi này ở nơi quản lý DNS của {domain.name}. Trên
-        Cloudflare, để ở chế độ DNS only.
+        {domain.connect ? "Hoặc tự thêm" : "Thêm"} các bản ghi này ở nơi quản lý
+        DNS của {domain.name}. Trên Cloudflare, để ở chế độ DNS only.
       </p>
     </details>
   );
