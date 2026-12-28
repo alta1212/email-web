@@ -5,17 +5,22 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/fields";
 import { useAction } from "@/components/ui/use-action";
-import type { ResendDomainRow } from "@/lib/types";
+import type { ResendDomainRow, SenderRow } from "@/lib/types";
 import {
   addResendDomainAction,
   verifyResendDomainAction,
 } from "@/server/actions/senders";
+import { DeleteDomainDialog } from "./delete-domain-dialog";
 import { DnsRecords } from "./dns-records";
 
 const POLL_MS = 5000;
 const MAX_POLLS = 12;
 
-export function ResendDomains({ domains }: { domains: ResendDomainRow[] }) {
+type ResendDomainsProps = { domains: ResendDomainRow[]; senders: SenderRow[] };
+
+export function ResendDomains({ domains, senders }: ResendDomainsProps) {
+  const [deletingId, setDeletingId] = useState("");
+  const deleting = domains.find(({ id }) => id === deletingId);
   const [name, setName] = useState("");
   const [polls, setPolls] = useState(0);
   const { pending, error, run } = useAction();
@@ -71,12 +76,31 @@ export function ResendDomains({ domains }: { domains: ResendDomainRow[] }) {
                     Xác minh
                   </Button>
                 )}
+                <Button
+                  variant="danger"
+                  aria-label={`Xóa ${domain.name}`}
+                  disabled={pending}
+                  onClick={() => setDeletingId(domain.id)}
+                >
+                  Xóa
+                </Button>
               </span>
             </div>
             {domain.records.length > 0 && <DnsRecords domain={domain} />}
           </li>
         ))}
       </ul>
+      {deleting && (
+        <DeleteDomainDialog
+          domain={deleting}
+          senderCount={
+            senders.filter(({ address }) =>
+              address.endsWith(`@${deleting.name}`),
+            ).length
+          }
+          onClose={() => setDeletingId("")}
+        />
+      )}
       {waiting && (
         <p role="status" className="text-sm text-muted">
           Resend đang kiểm tra DNS, kết quả sẽ tự cập nhật ở đây.

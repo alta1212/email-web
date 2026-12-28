@@ -3,6 +3,8 @@ import { z } from "zod";
 
 const API = "https://api.resend.com";
 const TIMEOUT_MS = 20_000;
+/** Attachments take longer to upload. */
+const SEND_TIMEOUT_MS = 90_000;
 /** Closest region to Vietnam. Resend does not allow changing it later. */
 const REGION = "ap-northeast-1";
 
@@ -12,6 +14,8 @@ export type OutgoingEmail = {
   cc: string[];
   subject: string;
   text: string;
+  html: string;
+  attachments: { filename: string; content: string }[];
   headers: Record<string, string>;
 };
 
@@ -74,26 +78,32 @@ function parse<Schema extends z.ZodType>(schema: Schema, body: string) {
   }
 }
 
+type RequestOptions = {
+  method?: "GET" | "POST" | "DELETE";
+  body?: object;
+  headers?: Record<string, string>;
+  timeout?: number;
+};
+
 async function request<Schema extends z.ZodType>(
   key: string,
   path: string,
   schema: Schema,
-  body?: object,
-  headers?: Record<string, string>,
+  { method = "GET", body, headers, timeout = TIMEOUT_MS }: RequestOptions = {},
 ) {
   const unknown = new ResendError("Không nhận được phản hồi từ Resend.", false);
   let response: Response;
   let text: string;
   try {
     response = await fetch(API + path, {
-      method: body ? "POST" : "GET",
+      method,
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
         ...headers,
       },
       body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     });
     text = await response.text();
   } catch {
@@ -115,15 +125,18 @@ export async function sendEmail(
   email: OutgoingEmail,
   idempotencyKey: string,
 ) {
-  const { id } = await request(key, "/emails", idSchema, email, {
-    "Idempotency-Key": idempotencyKey,
+  const { id } = await request(key, "/emails", idSchema, {
+    method: "POST",
+    body: email,
+    headers: { "Idempotency-Key": idempotencyKey },
+    timeout: SEND_TIMEOUT_MS,
   });
   return id;
 }
 
 export async function listDomains(key: string) {
   const domains: z.output<typeof domainSchema>[] = [];
-  for (let after = ""; ; ) {
+  for (let after = ""; ;) {
     const page = await request(
       key,
       `/domains?limit=100${after && `&after=${after}`}`,
@@ -140,8 +153,14 @@ export const getDomain = (key: string, id: string) =>
   request(key, `/domains/${id}`, domainDetailSchema);
 
 export const createDomain = (key: string, name: string) =>
-  request(key, "/domains", idSchema, { name, region: REGION });
+  request(key, "/domains", idSchema, {
+    method: "POST",
+    body: { name, region: REGION },
+  });
 
 /** Starts a check of the DNS records; the result arrives a little later. */
 export const verifyDomain = (key: string, id: string) =>
-  request(key, `/domains/${id}/verify`, idSchema, {});
+  request(key, `/domains/${id}/verify`, idSchema, { method: "POST" });
+
+export const deleteDomain = (key: string, id: string) =>
+  request(key, `/domains/${id}`, idSchema, { method: "DELETE" });

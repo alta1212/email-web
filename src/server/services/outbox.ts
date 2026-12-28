@@ -8,7 +8,7 @@ import type {
   SentRow,
 } from "@/lib/types";
 import { db } from "../db";
-import { ResendError, sendEmail } from "../resend";
+import { type OutgoingEmail, ResendError, sendEmail } from "../resend";
 import type { CurrentUser } from "../session";
 import { readableEmails } from "./emails";
 import { findResendKey, usableSenders } from "./senders";
@@ -16,6 +16,23 @@ import { findResendKey, usableSenders } from "./senders";
 const LIST_LIMIT = 200;
 const UNKNOWN =
   "Chưa rõ thư đã gửi được hay chưa. Hãy kiểm tra trên Resend trước khi gửi lại.";
+
+const escapeHtml = (text: string) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+const paragraphs = (text: string) =>
+  text
+    .trim()
+    .split(/(?:\r?\n){2,}/)
+    .map((part) => `<p>${escapeHtml(part).replace(/\r?\n/g, "<br>")}</p>`)
+    .join("");
+
+// Mail clients collapse empty paragraphs, which would swallow blank lines.
+const toEmailHtml = (html: string) => html.replaceAll("<p></p>", "<p><br></p>");
 
 async function findOriginal(user: CurrentUser, id: string) {
   const email = await db.email.findFirst({
@@ -34,18 +51,13 @@ export async function getReplyDraft(
   if (!original) return null;
   const { email, headers } = original;
   const { fromName, fromAddress, subject, textBody, receivedAt } = email;
-  const quote = textBody
-    ?.trim()
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");
   return {
     replyToId: id,
     from: email.recipient,
     to: headers.replyTo?.[0]?.address || fromAddress,
     subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`,
-    text: quote
-      ? `\n\n${fromName || fromAddress} đã viết lúc ${fullTime(receivedAt)}:\n${quote}`
+    html: textBody?.trim()
+      ? `<p></p><p>${escapeHtml(fromName || fromAddress)} đã viết lúc ${fullTime(receivedAt)}:</p><blockquote>${paragraphs(textBody)}</blockquote>`
       : "",
   };
 }
@@ -68,8 +80,10 @@ async function threadHeaders(
 export async function sendFromUser(
   user: CurrentUser,
   input: ComposeInput,
+  attachments: OutgoingEmail["attachments"],
 ): Promise<ActionResult> {
   const { senderId, to, cc, subject, text, replyToId } = input;
+  const html = toEmailHtml(input.html);
   const sender = await db.sender.findFirst({
     where: { ...usableSenders(user), id: senderId },
   });
@@ -90,6 +104,8 @@ export async function sendFromUser(
       cc,
       subject,
       textBody: text,
+      htmlBody: html,
+      attachments: attachments.map(({ filename }) => filename),
     },
     select: { id: true },
   });
@@ -97,7 +113,7 @@ export async function sendFromUser(
   try {
     const resendId = await sendEmail(
       key,
-      { from, to, cc, subject, text, headers },
+      { from, to, cc, subject, text, html, attachments, headers },
       id,
     );
     await db.sentEmail.update({ where: { id }, data: { resendId } });
@@ -126,6 +142,8 @@ export async function listSentEmails(user: CurrentUser): Promise<SentRow[]> {
     cc: email.cc.join(", "),
     subject: email.subject,
     text: email.textBody,
+    html: email.htmlBody,
+    attachments: email.attachments,
     time: fullTime(email.createdAt),
     confirmed: email.resendId !== null,
   }));

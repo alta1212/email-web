@@ -10,6 +10,7 @@ import type {
 import { db } from "../db";
 import {
   createDomain,
+  deleteDomain,
   getDomain,
   listDomains,
   ResendError,
@@ -100,15 +101,15 @@ async function loadDomains(key: string): Promise<ResendDomainRow[]> {
     id,
     name,
     verified: status === VERIFIED,
-    records: (
-      details.find((detail) => detail.id === id)?.records ?? []
-    ).map((record) => ({
-      type: record.type,
-      name: record.name,
-      value: record.value,
-      priority: record.priority,
-      verified: record.status === VERIFIED,
-    })),
+    records: (details.find((detail) => detail.id === id)?.records ?? []).map(
+      (record) => ({
+        type: record.type,
+        name: record.name,
+        value: record.value,
+        priority: record.priority,
+        verified: record.status === VERIFIED,
+      }),
+    ),
   }));
 }
 
@@ -119,6 +120,12 @@ export async function addResendDomain(name: string): Promise<ActionResult> {
 
 export async function verifyResendDomain(id: string): Promise<ActionResult> {
   await verifyDomain(await requireResendKey(), id);
+  return { ok: true };
+}
+
+/** Sender addresses stay listed, but cannot send until it is verified again. */
+export async function deleteResendDomain(id: string): Promise<ActionResult> {
+  await deleteDomain(await requireResendKey(), id);
   return { ok: true };
 }
 

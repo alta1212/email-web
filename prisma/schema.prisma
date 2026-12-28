@@ -75,6 +75,10 @@ model SentEmail {
   cc          String[]
   subject     String
   textBody    String
+  /// Empty for mail sent before formatting was supported.
+  htmlBody    String?
+  /// File names only; the files themselves are not kept.
+  attachments String[]
   /// Empty when it is unknown whether Resend accepted the email.
   resendId    String?
   createdAt   DateTime @default(now())

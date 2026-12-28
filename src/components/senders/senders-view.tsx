@@ -80,7 +80,9 @@ export function SendersView({ overview }: { overview: SenderOverview }) {
           ))}
         </ul>
       )}
-      {keyLast4 && !error && <ResendDomains domains={domains} />}
+      {keyLast4 && !error && (
+        <ResendDomains domains={domains} senders={senders} />
+      )}
       <ResendKey last4={keyLast4} />
     </PageLayout>
   );

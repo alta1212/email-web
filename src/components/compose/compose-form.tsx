@@ -1,12 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, Select, TextArea, TextInput } from "@/components/ui/fields";
+import { Field, Select, TextInput } from "@/components/ui/fields";
 import { useAction } from "@/components/ui/use-action";
-import type { ComposeDraft, SenderOption } from "@/lib/types";
-import { sendEmailAction } from "@/server/actions/outbox";
+import type {
+  ActionResult,
+  ComposeDraft,
+  ComposeInput,
+  SenderOption,
+} from "@/lib/types";
+import { FilePicker, filesProblem } from "./file-picker";
+import { RichEditor } from "./rich-editor";
 
 type ComposeFormProps = { senders: SenderOption[]; draft: ComposeDraft | null };
 
@@ -16,6 +22,17 @@ const splitAddresses = (value: string) =>
     .map((address) => address.trim())
     .filter(Boolean);
 
+async function sendEmail(
+  email: ComposeInput,
+  files: File[],
+): Promise<ActionResult> {
+  const form = new FormData();
+  form.set("email", JSON.stringify(email));
+  for (const file of files) form.append("files", file);
+  const response = await fetch("/api/outbox", { method: "POST", body: form });
+  return response.json();
+}
+
 export function ComposeForm({ senders, draft }: ComposeFormProps) {
   const router = useRouter();
   const matching = senders.find(({ address }) => address === draft?.from);
@@ -24,26 +41,36 @@ export function ComposeForm({ senders, draft }: ComposeFormProps) {
     to: draft?.to ?? "",
     cc: "",
     subject: draft?.subject ?? "",
-    text: draft?.text ?? "",
+    text: "",
+    html: draft?.html ?? "",
   });
-  const { pending, error, run } = useAction();
+  const [files, setFiles] = useState<File[]>([]);
+  const bodyLabelId = useId();
+  const { pending, error, setError, run } = useAction();
 
   const patch = (values: Partial<typeof form>) =>
     setForm((previous) => ({ ...previous, ...values }));
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    // An untouched reply has no text either: only a quote is not an answer.
+    if (!form.text.trim()) {
+      setError("Hãy nhập nội dung thư.");
+      return;
+    }
+    if (filesProblem(files)) return;
+    const email = {
+      ...form,
+      to: splitAddresses(form.to),
+      cc: splitAddresses(form.cc),
+      replyToId: draft?.replyToId ?? null,
+    };
     run(
-      () =>
-        sendEmailAction({
-          senderId: form.senderId,
-          subject: form.subject,
-          text: form.text,
-          to: splitAddresses(form.to),
-          cc: splitAddresses(form.cc),
-          replyToId: draft?.replyToId ?? null,
-        }),
-      () => router.push("/sent"),
+      () => sendEmail(email, files),
+      () => {
+        router.push("/sent");
+        router.refresh();
+      },
     );
   }
 
@@ -102,16 +129,17 @@ export function ComposeForm({ senders, draft }: ComposeFormProps) {
           onChange={(event) => patch({ subject: event.target.value })}
         />
       </Field>
-      <Field label="Nội dung" htmlFor="mail-text">
-        <TextArea
-          id="mail-text"
-          required
-          maxLength={100_000}
-          rows={14}
-          value={form.text}
-          onChange={(event) => patch({ text: event.target.value })}
+      <div className="flex flex-col gap-1.5">
+        <span id={bodyLabelId} className="text-sm font-semibold">
+          Nội dung
+        </span>
+        <RichEditor
+          labelId={bodyLabelId}
+          initialHtml={form.html}
+          onChange={patch}
         />
-      </Field>
+      </div>
+      <FilePicker files={files} onChange={setFiles} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

@@ -7,8 +7,7 @@ import type {
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type PasswordResult =
-  | { ok: true; password: string }
-  | { ok: false; error: string };
+  { ok: true; password: string } | { ok: false; error: string };
 
 export type DomainOption = {
   id: string;
@@ -167,6 +166,7 @@ export type ComposeInput = {
   cc: string[];
   subject: string;
   text: string;
+  html: string;
   replyToId: string | null;
 };
 
@@ -175,7 +175,7 @@ export type ComposeDraft = {
   from: string;
   to: string;
   subject: string;
-  text: string;
+  html: string;
 };
 
 export type SentRow = {
@@ -186,6 +186,8 @@ export type SentRow = {
   cc: string;
   subject: string;
   text: string;
+  html: string | null;
+  attachments: string[];
   time: string;
   /** False when it is unknown whether the email went out. */
   confirmed: boolean;

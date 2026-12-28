@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ActionResult, SenderInput } from "@/lib/types";
 import {
   addResendDomain,
+  deleteResendDomain,
   deleteResendKey,
   deleteSender,
   reportResendErrors,
@@ -73,6 +74,14 @@ export async function verifyResendDomainAction(
   await requireAdmin();
   const domainId = idSchema.parse(id);
   return run(() => verifyResendDomain(domainId));
+}
+
+export async function deleteResendDomainAction(
+  id: string,
+): Promise<ActionResult> {
+  await requireAdmin();
+  const domainId = idSchema.parse(id);
+  return run(() => deleteResendDomain(domainId));
 }
 
 export async function saveSenderAction(
