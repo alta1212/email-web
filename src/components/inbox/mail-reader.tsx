@@ -13,10 +13,13 @@ type MailReaderProps = {
   onDelete: () => void;
 };
 
-const TABS = [
+type Tab = "body" | "text" | "headers";
+
+const TABS: { id: Tab; label: string }[] = [
   { id: "body", label: "Nội dung" },
+  { id: "text", label: "Văn bản" },
   { id: "headers", label: "Header gốc" },
-] as const;
+];
 
 export function MailReader({
   email,
@@ -25,7 +28,10 @@ export function MailReader({
   onMarkUnread,
   onDelete,
 }: MailReaderProps) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("body");
+  const [tab, setTab] = useState<Tab>("body");
+  // The plain text version only matters next to an HTML one.
+  const hasBoth = Boolean(email.htmlBody && email.textBody);
+  const tabs = TABS.filter(({ id }) => id !== "text" || hasBoth);
 
   return (
     <div className="flex max-w-[760px] flex-col gap-5.5">
@@ -58,7 +64,7 @@ export function MailReader({
         </p>
       </div>
       <div className="flex gap-5 border-b border-line">
-        {TABS.map(({ id, label }) => (
+        {tabs.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -72,8 +78,8 @@ export function MailReader({
           </button>
         ))}
       </div>
-      {tab === "body" ? (
-        <EmailBody email={email} />
+      {tab !== "headers" ? (
+        <EmailBody email={email} asText={tab === "text"} />
       ) : (
         <pre className="rounded-lg bg-panel p-4 font-mono text-[13px] leading-[1.7] wrap-anywhere whitespace-pre-wrap">
           {email.rawHeaders}

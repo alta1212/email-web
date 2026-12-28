@@ -44,6 +44,13 @@ export type EmailListItem = {
   unread: boolean;
 };
 
+export type AttachmentInfo = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+};
+
 export type EmailDetail = {
   id: string;
   fromName: string;
@@ -53,7 +60,7 @@ export type EmailDetail = {
   textBody: string | null;
   htmlBody: string | null;
   rawHeaders: string;
-  attachments: { id: string; filename: string; size: number }[];
+  attachments: AttachmentInfo[];
 };
 
 export type RouterRow = {

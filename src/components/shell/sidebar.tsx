@@ -12,7 +12,7 @@ export function Sidebar({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4 bg-mint px-3 py-4 desk:min-h-screen desk:w-58 desk:flex-none">
+    <div className="flex flex-col gap-4 bg-mint px-3 py-4 desk:w-58 desk:flex-none desk:overflow-y-auto">
       <div className="flex min-h-11 items-center justify-between gap-2 px-2">
         <Logo />
         <button

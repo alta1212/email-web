@@ -3,6 +3,7 @@ import type { DomainOption, EmailListItem } from "@/lib/types";
 import { AddressTabs } from "./address-tabs";
 import { DomainPicker } from "./domain-picker";
 import type { InboxFilters } from "./filters";
+import { ReloadButton } from "./reload-button";
 
 type InboxToolbarProps = {
   emails: EmailListItem[];
@@ -48,13 +49,14 @@ export function InboxToolbar({
 
   return (
     <div className="flex flex-col gap-3.5 border-b border-line px-5 pt-5 pb-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="-my-1.5 flex items-center gap-2">
         <h1 className="text-2xl leading-[1.3] font-bold tracking-[-0.02em]">
           Hộp thư
         </h1>
-        <span className="text-sm text-muted">
+        <span className="ml-auto text-sm text-muted">
           {unread ? `${unread} thư chưa đọc` : "Đã đọc hết"}
         </span>
+        <ReloadButton />
       </div>
       <TextInput
         type="search"

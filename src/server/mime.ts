@@ -1,4 +1,5 @@
 import PostalMime, { type Attachment } from "postal-mime";
+import { mediaOf } from "../lib/media";
 
 // Postgres text columns reject NUL characters.
 const clean = (value: string) => value.replaceAll("\0", "");
@@ -37,4 +38,24 @@ export async function extractAttachment(raw: Uint8Array, position: number) {
   const mail = await PostalMime.parse(raw);
   const item = mail.attachments[position];
   return item ? attachmentBytes(item) : null;
+}
+
+const contentKey = (id: string) => id.replace(/^<|>$/g, "").toLowerCase();
+
+export async function embedInlineImages(raw: Uint8Array, html: string) {
+  const mail = await PostalMime.parse(raw);
+  const images = new Map<string, string>();
+  for (const item of mail.attachments) {
+    const media = mediaOf(item.filename ?? "", item.mimeType);
+    if (!item.contentId || media?.kind !== "image") continue;
+    const data = Buffer.from(attachmentBytes(item)).toString("base64");
+    images.set(
+      contentKey(item.contentId),
+      `data:${media.type};base64,${data}`,
+    );
+  }
+  return html.replace(
+    /cid:([^"'\s)>]+)/gi,
+    (match, id: string) => images.get(contentKey(id)) ?? match,
+  );
 }

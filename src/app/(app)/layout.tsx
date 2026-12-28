@@ -6,9 +6,9 @@ import { requireUser } from "@/server/session";
 async function AppShell({ children }: { children: ReactNode }) {
   const user = await requireUser();
   return (
-    <div className="min-h-screen desk:flex">
+    <div className="min-h-dvh desk:flex desk:h-dvh">
       <Sidebar name={user.name} isAdmin={user.role === "ADMIN"} />
-      <main className="min-w-0 desk:flex-1">{children}</main>
+      <main className="min-w-0 desk:flex-1 desk:overflow-y-auto">{children}</main>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { daysAgo, fullTime, shortTime } from "@/lib/format";
 import type { EmailDetail, EmailListItem } from "@/lib/types";
 import { db } from "../db";
-import { extractAttachment } from "../mime";
+import { embedInlineImages, extractAttachment } from "../mime";
 import type { CurrentUser } from "../session";
 
 const LIST_LIMIT = 300;
@@ -47,6 +47,16 @@ export async function listEmails(user: CurrentUser): Promise<EmailListItem[]> {
   }));
 }
 
+/** Replaces `cid:` references with the images carried by the mail itself. */
+async function withInlineImages(id: string, html: string) {
+  if (!/cid:/i.test(html)) return html;
+  const email = await db.email.findUnique({
+    where: { id },
+    select: { raw: true },
+  });
+  return email ? embedInlineImages(email.raw, html) : html;
+}
+
 export async function getEmail(
   user: CurrentUser,
   id: string,
@@ -64,11 +74,16 @@ export async function getEmail(
       rawHeaders: true,
       attachments: {
         orderBy: { position: "asc" },
-        select: { id: true, filename: true, size: true },
+        select: { id: true, filename: true, mimeType: true, size: true },
       },
     },
   });
-  return email && { ...email, receivedAt: fullTime(email.receivedAt) };
+  if (!email) return null;
+  return {
+    ...email,
+    htmlBody: email.htmlBody && (await withInlineImages(id, email.htmlBody)),
+    receivedAt: fullTime(email.receivedAt),
+  };
 }
 
 /** Callers must have checked access with getEmail first. */

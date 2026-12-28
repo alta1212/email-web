@@ -21,6 +21,7 @@ COPY prisma/schema.prisma ./prisma/
 RUN npm ci && npm cache clean --force
 COPY prisma ./prisma
 COPY src/server/mime.ts src/server/password.ts ./src/server/
+COPY src/lib/media.ts ./src/lib/
 USER node
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
