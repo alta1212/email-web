@@ -61,10 +61,12 @@ nên backup phải gồm cả database lẫn bucket.
 3. Thêm các email dùng để gửi. Chỉ thêm được khi domain đã xác minh trên Resend.
 4. Cấp email cho từng user ở trang **Người dùng**. Admin dùng được mọi email trong danh sách.
 
-## Quên mật khẩu
+## Tạo user và quên mật khẩu
+
+Khi admin tạo user, app gửi cho họ email chứa link tự tạo mật khẩu, dùng được một lần trong 3 ngày.
 
 Link **Quên mật khẩu?** ở trang đăng nhập gửi email chứa link đổi mật khẩu, dùng được một lần trong 30 phút.
-Cần đặt `APP_URL`, đã lưu key Resend và có ít nhất một email gửi đi; thư được gửi từ email được thêm sớm nhất.
+Cả hai cần đặt `APP_URL`, đã lưu key Resend và có ít nhất một email gửi đi; thư được gửi từ email được thêm sớm nhất.
 
 ## Deploy lên VPS
 

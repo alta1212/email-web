@@ -3,12 +3,19 @@ import { Prisma } from "@/generated/prisma/client";
 import { fullTime } from "@/lib/format";
 import type {
   ActionResult,
+  InviteResult,
   PasswordResult,
   UserInput,
   UserRow,
 } from "@/lib/types";
 import { db } from "../db";
 import { generatePassword, hashPassword } from "../password";
+import { ResendError } from "../resend";
+import {
+  canSendResetLinks,
+  MAIL_NOT_READY,
+  sendInvite,
+} from "./password-reset";
 
 const EMAIL_TAKEN = "Email này đã có người dùng.";
 
@@ -53,18 +60,21 @@ function toData({ name, email, role, domainIds, senderIds }: UserInput) {
   };
 }
 
-/** Creates the user with a generated password, which is only returned here. */
-export async function createUser(input: UserInput): Promise<PasswordResult> {
-  const password = generatePassword();
+/** Creates the user and emails them a link to choose their password. */
+export async function createUser(input: UserInput): Promise<InviteResult> {
+  if (!(await canSendResetLinks())) return { ok: false, error: MAIL_NOT_READY };
   const { fields, domains, senders } = toData(input);
+  let user: { id: string; email: string };
   try {
-    await db.user.create({
+    user = await db.user.create({
       data: {
         ...fields,
-        passwordHash: await hashPassword(password),
+        // Nobody knows this one; it blocks sign-ins until the link is used.
+        passwordHash: await hashPassword(generatePassword()),
         domains: { connect: domains },
         senders: { connect: senders },
       },
+      select: { id: true, email: true },
     });
   } catch (error) {
     if (error instanceof Error && isUniqueError(error)) {
@@ -72,7 +82,20 @@ export async function createUser(input: UserInput): Promise<PasswordResult> {
     }
     throw error;
   }
-  return { ok: true, password };
+  try {
+    await sendInvite(user);
+    return { ok: true, sent: true };
+  } catch (error) {
+    if (error instanceof ResendError && !error.rejected) {
+      return { ok: true, sent: false };
+    }
+    // Without the email the account is unusable, so the admin can start over.
+    await deleteUser(user.id);
+    if (error instanceof ResendError) {
+      return { ok: false, error: error.message };
+    }
+    throw error;
+  }
 }
 
 export async function updateUser(
@@ -88,6 +111,10 @@ export async function updateUser(
     }
   }
   const { fields, domains, senders } = toData(input);
+  const current = await db.user.findUniqueOrThrow({
+    where: { id },
+    select: { email: true },
+  });
   try {
     await db.user.update({
       where: { id },
@@ -95,8 +122,10 @@ export async function updateUser(
         ...fields,
         domains: { set: domains },
         senders: { set: senders },
-        // Links already sent may have gone to a previous address.
-        passwordResets: { deleteMany: {} },
+        // Links already sent went to the previous address.
+        ...(current.email !== fields.email && {
+          passwordResets: { deleteMany: {} },
+        }),
       },
     });
   } catch (error) {

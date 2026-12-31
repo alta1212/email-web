@@ -32,7 +32,7 @@ export function ResetPasswordForm({
     return (
       <>
         <p role="status" className="text-[15px] leading-relaxed">
-          Đã đổi mật khẩu. Mọi thiết bị đã bị đăng xuất.
+          Đã lưu mật khẩu. Các phiên đăng nhập cũ đã bị đăng xuất.
         </p>
         <AuthLink href="/login">Đăng nhập</AuthLink>
       </>
@@ -79,7 +79,7 @@ export function ResetPasswordForm({
         </p>
       )}
       <Button type="submit" disabled={pending} className="h-12.5 text-base!">
-        {pending ? "Đang lưu…" : "Đổi mật khẩu"}
+        {pending ? "Đang lưu…" : "Lưu mật khẩu"}
       </Button>
     </form>
   );

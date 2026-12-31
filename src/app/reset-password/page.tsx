@@ -6,7 +6,7 @@ import { ResetPasswordForm } from "@/components/login/reset-password-form";
 import { findResetEmail } from "@/server/services/password-reset";
 
 export const metadata: Metadata = {
-  title: "Đặt lại mật khẩu",
+  title: "Đặt mật khẩu",
   // The address contains the token.
   referrer: "no-referrer",
   robots: { index: false },
@@ -31,7 +31,7 @@ async function ResetContent({ searchParams }: PageProps<"/reset-password">) {
 export default function ResetPasswordPage(props: PageProps<"/reset-password">) {
   return (
     <AuthPage
-      title="Đặt lại mật khẩu"
+      title="Đặt mật khẩu"
       description="Chọn mật khẩu mới cho tài khoản của bạn."
     >
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>

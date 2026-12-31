@@ -2,7 +2,12 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import type { ActionResult, PasswordResult, UserInput } from "@/lib/types";
+import type {
+  ActionResult,
+  InviteResult,
+  PasswordResult,
+  UserInput,
+} from "@/lib/types";
 import {
   createUser,
   deleteUser,
@@ -25,7 +30,7 @@ const INVALID = "Nhập tên và một email hợp lệ.";
 
 export async function createUserAction(
   input: UserInput,
-): Promise<PasswordResult> {
+): Promise<InviteResult> {
   await requireAdmin();
   const parsed = userSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: INVALID };

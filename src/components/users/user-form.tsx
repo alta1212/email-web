@@ -25,6 +25,7 @@ import {
   updateUserAction,
 } from "@/server/actions/users";
 import { GeneratedPassword } from "./generated-password";
+import { InviteNotice } from "./invite-notice";
 
 const ROLES = [
   { value: "USER", title: "User", note: "Đọc thư của domain được giao." },
@@ -71,6 +72,7 @@ export function UserForm({
     senderIds: user?.senderIds ?? [],
   });
   const [password, setPassword] = useState("");
+  const [invite, setInvite] = useState<{ sent: boolean } | null>(null);
   const { pending, error, setError, run } = useAction();
 
   function patch(values: Partial<UserInput>) {
@@ -84,15 +86,19 @@ export function UserForm({
     else
       run(
         () => createUserAction(form),
-        (result) => setPassword(result.password),
+        ({ sent }) => setInvite({ sent }),
       );
   }
 
   const title = user ? "Sửa user" : "User mới";
-  if (password) {
+  if (password || invite) {
     return (
       <SidePanel label="Phân quyền user" title={title} onClose={onClose}>
-        <GeneratedPassword email={form.email} password={password} />
+        {invite ? (
+          <InviteNotice email={form.email} sent={invite.sent} />
+        ) : (
+          <GeneratedPassword email={form.email} password={password} />
+        )}
       </SidePanel>
     );
   }
@@ -181,6 +187,11 @@ export function UserForm({
         <p role="status" className="text-sm leading-relaxed text-muted">
           {accessSummary(form, domains)}
         </p>
+        {!user && (
+          <p className="text-sm leading-relaxed text-muted">
+            User sẽ nhận email có link để tự tạo mật khẩu.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -188,7 +199,7 @@ export function UserForm({
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={pending} className="flex-[1_1_140px]">
-            {user ? "Lưu thay đổi" : "Tạo user"}
+            {user ? "Lưu thay đổi" : "Tạo và gửi email"}
           </Button>
           {user && !isSelf && (
             <Button

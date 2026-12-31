@@ -6,6 +6,11 @@ import type {
 } from "@/generated/prisma/enums";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+/** `sent` is false when it is unknown whether the invitation went out. */
+export type InviteResult =
+  | { ok: true; sent: boolean }
+  | { ok: false; error: string };
+
 export type PasswordResult =
   { ok: true; password: string } | { ok: false; error: string };
 
