@@ -32,18 +32,21 @@ enum DeliveryStatus {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  name         String
-  email        String      @unique
-  passwordHash String
-  role         Role        @default(USER)
-  lastLoginAt  DateTime?
-  createdAt    DateTime    @default(now())
-  domains      Domain[] // domains a USER may read; ADMIN reads everything
-  sessions     Session[]
-  reads        EmailRead[]
-  senders      Sender[] // addresses a USER may send from; ADMIN may use all
-  sentEmails   SentEmail[]
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  role           Role            @default(USER)
+  lastLoginAt    DateTime?
+  createdAt      DateTime        @default(now())
+  domains        Domain[] // domains a USER may read; ADMIN reads everything
+  sessions       Session[]
+  reads          EmailRead[]
+  senders        Sender[] // addresses a USER may send from; ADMIN may use all
+  sentEmails     SentEmail[]
+  /// Load remote images in mail without asking.
+  autoLoadImages Boolean         @default(false)
+  passwordResets PasswordReset[]
 }
 
 /// The Resend account used for sending; holds at most one row.
@@ -93,6 +96,16 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A password reset link that was emailed and not used yet.
+model PasswordReset {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
 
   @@index([userId])
 }

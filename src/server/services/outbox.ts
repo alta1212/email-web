@@ -10,7 +10,12 @@ import type {
   SentRow,
 } from "@/lib/types";
 import { db } from "../db";
-import { type OutgoingEmail, ResendError, sendEmail } from "../resend";
+import {
+  formatSender,
+  type OutgoingEmail,
+  ResendError,
+  sendEmail,
+} from "../resend";
 import type { CurrentUser } from "../session";
 import { readableEmails } from "./emails";
 import { findResendKey, usableSenders } from "./senders";
@@ -112,7 +117,7 @@ export async function sendFromUser(
     },
     select: { id: true },
   });
-  const from = `"${sender.name.replace(/["\\<>\r\n]/g, "")}" <${sender.address}>`;
+  const from = formatSender(sender.name, sender.address);
   try {
     const resendId = await sendEmail(
       key,

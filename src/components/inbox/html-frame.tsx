@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAutoLoadImages } from "./image-preference";
 
 const REMOTE_IMAGE =
   /<img[^>]+src\s*=\s*["']?\s*(?:https?:)?\/\/|background\s*=\s*["']?https?:|url\(\s*["']?https?:/i;
@@ -13,7 +14,9 @@ function buildDocument(html: string, remoteImages: boolean) {
 
 /** Shows a mail's HTML at full height, so the reader pane does the scrolling. */
 export function HtmlFrame({ html }: { html: string }) {
-  const [remoteImages, setRemoteImages] = useState(false);
+  const autoLoad = useAutoLoadImages();
+  const [allowed, setAllowed] = useState(false);
+  const remoteImages = autoLoad || allowed;
   const frame = useRef<HTMLIFrameElement>(null);
 
   function fitHeight() {
@@ -42,7 +45,7 @@ export function HtmlFrame({ html }: { html: string }) {
             Đã chặn ảnh từ bên ngoài, vì người gửi có thể dùng để biết bạn đã
             mở thư.
           </span>
-          <Button variant="text" onClick={() => setRemoteImages(true)}>
+          <Button variant="text" onClick={() => setAllowed(true)}>
             Hiện ảnh
           </Button>
         </div>

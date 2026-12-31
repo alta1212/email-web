@@ -38,6 +38,7 @@ services:
     environment:
       DATABASE_URL: *database-url
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Set WEBHOOK_SECRET in .env}
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3000}}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       EMAIL_WORKER_NAME: ${EMAIL_WORKER_NAME:-email-to-webhook}
       R2_ENDPOINT: ${R2_ENDPOINT:-}

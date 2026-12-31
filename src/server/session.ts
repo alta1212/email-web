@@ -8,7 +8,7 @@ import { db } from "./db";
 const COOKIE = "session";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const hashToken = (token: string) =>
+export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
 export async function startSession(userId: string, remember: boolean) {
@@ -51,7 +51,15 @@ export const getCurrentUser = cache(async () => {
     where: { tokenHash: hashToken(token) },
     select: {
       expiresAt: true,
-      user: { select: { id: true, name: true, email: true, role: true } },
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          autoLoadImages: true,
+        },
+      },
     },
   });
   return session && session.expiresAt > new Date() ? session.user : null;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ImageSetting } from "@/components/settings/image-setting";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PageHeader, PageLayout, PageSkeleton } from "@/components/ui/page";
 import { requireUser } from "@/server/session";
@@ -7,7 +8,7 @@ import { requireUser } from "@/server/session";
 export const metadata: Metadata = { title: "Cài đặt" };
 
 async function SettingsContent() {
-  const { name, email, role } = await requireUser();
+  const { name, email, role, autoLoadImages } = await requireUser();
   const account = [
     ["Tên", name],
     ["Email", email],
@@ -28,6 +29,7 @@ async function SettingsContent() {
             </div>
           ))}
         </dl>
+        <ImageSetting autoLoad={autoLoadImages} />
         <PasswordForm email={email} />
       </div>
     </PageLayout>

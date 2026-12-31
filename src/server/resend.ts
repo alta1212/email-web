@@ -132,6 +132,10 @@ async function request<Schema extends z.ZodType>(
   return result;
 }
 
+/** Builds a From header; characters that would break it are dropped. */
+export const formatSender = (name: string, address: string) =>
+  `"${name.replace(/["\\<>\r\n]/g, "")}" <${address}>`;
+
 /** The idempotency key makes a repeated request deliver only once. */
 export async function sendEmail(
   key: string,

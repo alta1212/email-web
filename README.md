@@ -61,6 +61,11 @@ nên backup phải gồm cả database lẫn bucket.
 3. Thêm các email dùng để gửi. Chỉ thêm được khi domain đã xác minh trên Resend.
 4. Cấp email cho từng user ở trang **Người dùng**. Admin dùng được mọi email trong danh sách.
 
+## Quên mật khẩu
+
+Link **Quên mật khẩu?** ở trang đăng nhập gửi email chứa link đổi mật khẩu, dùng được một lần trong 30 phút.
+Cần đặt `APP_URL`, đã lưu key Resend và có ít nhất một email gửi đi; thư được gửi từ email được thêm sớm nhất.
+
 ## Deploy lên VPS
 
 Push lên `main` là tự deploy (`.github/workflows/deploy-vps.yml`): kiểm tra code, build image đẩy lên GHCR,

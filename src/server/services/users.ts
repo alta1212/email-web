@@ -95,6 +95,8 @@ export async function updateUser(
         ...fields,
         domains: { set: domains },
         senders: { set: senders },
+        // Links already sent may have gone to a previous address.
+        passwordResets: { deleteMany: {} },
       },
     });
   } catch (error) {
@@ -104,6 +106,10 @@ export async function updateUser(
     throw error;
   }
   return { ok: true };
+}
+
+export async function setAutoLoadImages(id: string, autoLoadImages: boolean) {
+  await db.user.update({ where: { id }, data: { autoLoadImages } });
 }
 
 export async function deleteUser(id: string) {
@@ -118,6 +124,7 @@ export async function resetPassword(id: string): Promise<PasswordResult> {
     data: {
       passwordHash: await hashPassword(password),
       sessions: { deleteMany: {} },
+      passwordResets: { deleteMany: {} },
     },
   });
   return { ok: true, password };

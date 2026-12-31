@@ -40,7 +40,10 @@ export async function changePassword(
   }
   await db.user.update({
     where: { id: userId },
-    data: { passwordHash: await hashPassword(next) },
+    data: {
+      passwordHash: await hashPassword(next),
+      passwordResets: { deleteMany: {} },
+    },
   });
   return { ok: true };
 }
